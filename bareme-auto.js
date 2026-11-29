@@ -8,19 +8,19 @@
    cnt : valeur entière (comptage) — la tolérance est arrondie à l'entier inférieur. */
 (function (root) {
   const FACTEUR_ADAPTE = 0.8;
-  const R = (sens, adapte, cnt, ent, unite) => ({ sens, adapte: !!adapte, cnt: !!cnt, ent: !!ent, unite });
+  const R = (sens, adapte, cnt, ent, unite, bonus) => ({ sens, adapte: !!adapte, cnt: !!cnt, ent: !!ent, unite, bonus });
   const REGLES = {
     'course-longue': { duree: R('haut', 1, 0, 1), projet: R('bas', 1), vma: R('haut', 1), regul: R('bas', 0) },
-    'demi-fond': { duree: R('haut', 1), regul: R('bas', 0), projet: R('bas', 1), vma: R('haut', 1), perf: R('haut', 1) },
+    'demi-fond': { duree: R('haut', 1), regul: R('bas', 0), projet: R('bas', 0), vma: R('haut', 1), perf: R('haut', 1) },
     sprint: { perf: R('bas', 1), regul: R('bas', 0) },
     basket: { perf: R('haut', 1, 1), regles: R('bas', 0, 1) },
     football: { perf: R('haut', 1, 1), regles: R('bas', 0, 1) },
-    rugby: { perf: R('haut', 1, 1), regles: R('bas', 0, 1) },
+    rugby: { perf: R('haut', 1, 1, 0, '', 1), regles: R('bas', 0, 1) },
     'ballon-prisonnier': { regles: R('bas', 0, 1) },
-    lutte: { perf: R('haut', 1, 1) },
+    lutte: { perf: R('haut', 1, 1, 0, '', 2) },
     'tennis-table': { regul: R('haut', 0), service: R('haut', 0, 1, 0, 'essais') },
     combine: { course: R('bas', 1), saut: R('haut', 1), lancer: R('haut', 1), projet: R('bas', 0, 1) },
-    renfo: { tech: R('haut', 1, 1), connaissance: R('haut', 0, 1), progres: R('haut', 0, 1) },
+    renfo: { tech: R('haut', 0, 1), connaissance: R('haut', 0, 1), progres: R('haut', 0, 1) },
     'course-orientation': { balises: R('haut', 0) },
     'co-temp': { bal: R('haut', 0), balises: R('haut', 0) }
   };
@@ -61,7 +61,7 @@
     if (lignes.length < 3) return null;
     const unite = rg.unite || (lignes.find((l) => l.unite) || {}).unite || '';
     if (/^victoire/.test(unite)) return null; // résultats d'équipe : déjà gérés par les outils Basket / Badminton / Relais
-    return { lignes, unite, sens: rg.sens, adapte: rg.adapte, cnt: rg.cnt, ent: rg.ent };
+    return { lignes, unite, sens: rg.sens, adapte: rg.adapte, cnt: rg.cnt, ent: rg.ent, bonus: rg.bonus };
   }
 
   function dans(l, v) {
@@ -70,6 +70,7 @@
   /** Valeur équivalente pour un élève adapté (tolérance). */
   function equivalent(t, v, adapte) {
     if (!adapte || !t.adapte) return v;
+    if (t.bonus) return v + t.bonus; // seuils baissés d'un nombre fixe (rugby −1 essai, lutte −2 points)
     const e = t.sens === 'haut' ? v / FACTEUR_ADAPTE : v * FACTEUR_ADAPTE;
     return Math.round((t.cnt && t.sens === 'bas' ? Math.floor(e + 1e-9) : e) * 1e6) / 1e6;
   }
@@ -91,6 +92,24 @@
     return { pts, equiv: v };
   }
 
-  const API = { FACTEUR_ADAPTE, REGLES, parseLigne, tableau, points, equivalent };
+  /* Élèves adaptés (PAI/PAP) : adaptations de pratique validées, sport par sport (affichées dans le barème).
+     La note : tolérance uniquement sur les critères de performance (option C). */
+  const PAI = {
+    'course-longue': 'Course de 12 min au lieu de 15 (12 min = 15 min) ; projet annoncé sur 12 min.',
+    'demi-fond': '2 allures au lieu de 3. Performance avec tolérance ; projet sur la VMA inchangé.',
+    relais: 'Fraction raccourcie (80 m au lieu de 120). Le temps de l\'équipe compte pareil ; passages et engagement normaux.',
+    combine: '2 épreuves sur 3 au choix : la 3e en NE (pas de pénalité). Tolérance sur les performances.',
+    badminton: 'Demi-terrain (couloir simple) quand il joue. Classement remonté d\'un rang pour la note.',
+    'tennis-table': 'Matchs en 8 points au lieu de 11. Classement remonté d\'un rang pour la note.',
+    basket: 'Temps de jeu réduit (rotations libres). Défense possible en NE : ses points passent sur le jeu collectif.',
+    ultimate: 'Temps de jeu réduit (sort plus souvent en rotation). Note d\'équipe inchangée.',
+    'ballon-prisonnier': 'Rôle de libérateur (zone du fond, non éliminable, récupère les ballons) ou zone protégée (5 s max). Note d\'équipe inchangée.',
+    rugby: 'Toucher à 2 mains uniquement, pas de contact. Seuil des essais baissé de 1.',
+    lutte: 'Partenaire de gabarit choisi. Seuils de points baissés de 2.'
+  };
+  /** Rang utilisé pour la note d'un élève adapté dans un tournoi (un rang plus haut). */
+  const rangAdapte = (rang, adapte) => (adapte ? Math.max(1, rang - 1) : rang);
+
+  const API = { FACTEUR_ADAPTE, REGLES, PAI, rangAdapte, parseLigne, tableau, points, equivalent };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.BaremeAuto = API;
 })(typeof window !== 'undefined' ? window : globalThis);

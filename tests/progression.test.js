@@ -750,3 +750,32 @@ describe("Note automatique (mesure → note) et tolérance PAI/PAP", () => {
     await p.close();
   });
 });
+
+describe("PAI/PAP validés : bonus de seuil, rang de tournoi, report de la défense", () => {
+  it("rugby −1 essai, lutte −2 points, projet du demi-fond non adapté", async () => {
+    const p = await env.page("baremes.html");
+    const r = await p.evaluate(() => {
+      const T = (sid, cl, cyc, id) => BaremeAuto.tableau(sid, (baremeNiveau(SPORTS.find((s) => s.id === sid), cl) || SPORTS.find((s) => s.id === sid)[cyc]).criteres.find((c) => c.id === id));
+      return [BaremeAuto.points(T("rugby", "4e", "c4", "perf"), 1, true).pts, BaremeAuto.points(T("rugby", "4e", "c4", "perf"), 1, false).pts,
+        BaremeAuto.points(T("lutte", "4e", "c4", "perf"), 6, true).pts, T("demi-fond", "5e", "c4", "projet").adapte, !!BaremeAuto.PAI.badminton];
+    });
+    assert.deepEqual(r, [4, 3, 6, false, true]);
+    await p.close();
+  });
+  it("basket : défense en NE → points sur le jeu collectif", async () => {
+    const p = await env.page("baremes.html");
+    const t = await p.evaluate(() => { const c = SPORTS.find((s) => s.id === "basket").c4.criteres; return computeTotal(c, { perf: 5, jeu_dem: 3, jeu_pass: 3, jeu_esp: 2, arb: 4, def: "na" }); });
+    assert.equal(t, 20);
+    await p.close();
+  });
+  it("badminton : élève adapté classé un rang plus haut", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      localStorage.setItem("adapte-" + currentYear, JSON.stringify({ "5e": ["B"] }));
+      const S = { clos: { classement: ["A", "B", "C", "D"] } };
+      return [bdPerfEval(S, "B", "5e"), bdPerfEval(S, "B"), bdPerfEval(S, "A", "5e")];
+    });
+    assert.deepEqual(r, [6, 5, 6]);
+    await p.close();
+  });
+});

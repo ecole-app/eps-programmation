@@ -195,7 +195,7 @@ const SPORTS = [
         { id:'arb', label:'⚖️ Arbitrage', max:4, hint:'Match entier : annonce, règles, litiges',
           sous:null,
           table:[['Score + marcher + contacts + litiges','4'],['Score + marcher + contacts','3'],['Score seulement','2'],['Arbitrage absent','1']] },
-        { id:'def', label:'🛡️ Défense collective', max:3, hint:'2 matchs observés — défense sur le porteur, replacement, aide aux partenaires',
+        { id:'def', label:'🛡️ Défense collective', max:3, reportSur:'jeu', hint:'2 matchs observés — défense sur le porteur, replacement, aide aux partenaires. Non évalué (NE) : les 3 points passent sur le jeu collectif',
           sous:null,
           table:[['Défend dès la perte de balle, gêne le porteur, aide ses partenaires','3'],['Défend sur son joueur, replacement correct','2'],['Défend de façon intermittente','1'],['Ne défend pas','0']] }
       ]

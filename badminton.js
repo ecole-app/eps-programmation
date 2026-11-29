@@ -162,7 +162,7 @@ function bdReporter(cl, s) {
   const k = 'notes-' + currentYear; let N = {}; try { N = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
   N.badminton = N.badminton || {}; const arr = (N.badminton[cl] = N.badminton[cl] || []);
   S.present.forEach((nom) => {
-    const perf = S.eval ? (bdPerfEval(S, nom) ?? 2) : bdPtsTerrain(F.rang[nom] || n, n), b = bdBilan(d, s, nom, perf);
+    const perf = S.eval ? (bdPerfEval(S, nom, cl) ?? 2) : bdPtsTerrain(bdAdapte(cl, nom) ? Math.max(1, (F.rang[nom] || n) - 1) : (F.rang[nom] || n), n), b = bdBilan(d, s, nom, perf);
     const sc = { perf, tech_traj: b.traj, tech_frapp: b.frapp, tech_depl: b.depl, arb: b.arb === null ? 'na' : b.arb };
     let tot = perf + b.traj + b.frapp + b.depl + (b.arb === null ? 0 : b.arb); if (b.arb === null) tot = Math.round(tot / 16 * 20 * 2) / 2;
     const e = { prenom: nom, scores: sc, total: tot, max: 20 }; const i = arr.findIndex((x) => x.prenom === nom); if (i >= 0) arr[i] = e; else arr.push(e);
@@ -233,8 +233,9 @@ function bdClassementEval(S) {
   if (S.mode === 'groupe') { const G = bdEvGroupe(S.init, S.gr); return G.terrains.flatMap((l) => bdTriTerrain(l, Object.assign({}, G.st))); }
   const D = bdEvDirect(S.init, S.ev); return D.q.flatMap((l) => bdTriTerrain(l, D.st));
 }
+function bdAdapte(cl, nom) { try { return ((getAdaptes(currentYear) || {})[cl] || []).indexOf(nom) >= 0; } catch (e) { return false; } }
 function bdPtsPlace(k, N) { return N <= 1 ? 6 : Math.round(6 - 4 * k / (N - 1)); }
-function bdPerfEval(S, nom) { if (!S.clos) return null; const k = S.clos.classement.indexOf(nom); return k < 0 ? null : bdPtsPlace(k, S.clos.classement.length); }
+function bdPerfEval(S, nom, cl) { if (!S.clos) return null; const k = S.clos.classement.indexOf(nom); return k < 0 ? null : bdPtsPlace(cl && bdAdapte(cl, nom) ? Math.max(0, k - 1) : k, S.clos.classement.length); } // élève adapté : un rang plus haut
 function bdAResultats(S) { return S.eval ? ((S.ev || []).length > 0 || (S.gr || []).some((r) => Object.keys(r.sc || {}).length)) : Object.keys(S.win || {}).length > 0; }
 
 function bdHtmlEval(S) {
@@ -293,7 +294,7 @@ function bdReporterPlaces(cl, s) {
   const k = 'notes-' + currentYear; let N = {}; try { N = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
   N.badminton = N.badminton || {}; const arr = (N.badminton[cl] = N.badminton[cl] || []);
   S.clos.classement.forEach((nom) => {
-    const perf = bdPerfEval(S, nom), b = bdBilan(d, s, nom, perf);
+    const perf = bdPerfEval(S, nom, cl), b = bdBilan(d, s, nom, perf);
     const i = arr.findIndex((x) => x.prenom === nom); const e = i >= 0 ? arr[i] : { prenom: nom, scores: {}, max: 20 };
     delete e.statut; e.scores.perf = perf;
     if (b.traj !== null) e.scores.tech_traj = b.traj; if (b.frapp !== null) e.scores.tech_frapp = b.frapp; if (b.depl !== null) e.scores.tech_depl = b.depl;

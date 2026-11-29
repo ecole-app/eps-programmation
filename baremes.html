@@ -341,7 +341,7 @@ function computeTotal(criteres, scores) {
     mxAll+=c.max;
     let got=0, mx=0, full=c.max+(extra[c.id]||0);
     if(c.sous){
-      full=c.sous.reduce((a,x)=>a+x.max,0);
+      full=c.sous.reduce((a,x)=>a+x.max,0)+(extra[c.id]||0);
       c.sous.forEach(sc=>{ const v=scores[c.id+'_'+sc.id]; if(v==='na') return; mx+=sc.max; got+=nombre(v); });
     } else { const v=scores[c.id]; if(v!=='na'){ mx=c.max; got=nombre(v); } }
     if(mx===0) return;
@@ -626,7 +626,9 @@ function majTerrains(){
     var s=SPORTS.find(function(x){return x.id===el.dataset.sid;}); if(!s) return;
     var c=eff(s,el.dataset.cyc).criteres.find(function(x){return x.id===el.dataset.cid;}); if(!c||!c.terrains) return;
     var n=nbTerrains(s.id), mot=c.terrains.mot||'Terrain', l=[];
-    for(var r=1;r<=n;r++) l.push('<span>'+mot+' '+r+(r===1?' (haut)':r===n&&n>1?' (bas)':'')+' : <b>'+ptsTerrain(r,n,c.max,c.terrains.min||0)+'</b></span>');
+    var pi=document.getElementById(s.id+'-'+el.dataset.cyc+'-prenom'), ada=!!(pi&&window.BaremeAuto&&estAdapte(el.dataset.cyc,resoudrePrenom(el.dataset.cyc,pi.value)));
+    for(var r=1;r<=n;r++) l.push('<span>'+mot+' '+r+(r===1?' (haut)':r===n&&n>1?' (bas)':'')+' : <b>'+ptsTerrain(ada?BaremeAuto.rangAdapte(r,true):r,n,c.max,c.terrains.min||0)+'</b></span>');
+    if(ada) l.push('<span style="color:#8a5200">♿ un rang plus haut</span>');
     el.innerHTML='<div class="terr-row"><span class="terr-lbl">'+mot+'s aujourd\'hui</span>'
       +'<button type="button" onclick="adjTerrains(\''+s.id+'\',-1)" aria-label="Moins">−</button><b class="terr-n">'+n+'</b>'
       +'<button type="button" onclick="adjTerrains(\''+s.id+'\',1)" aria-label="Plus">+</button></div><div class="terr-map">'+l.join('')+'</div>';
@@ -715,7 +717,7 @@ function checkReady(sid, cyc) {
   if(btn) btn.disabled=!(prenomOk&&allFilled);
   const ban=document.getElementById(`${sid}-${cyc}-adapte`);
   const ada=estAdapte(cyc, resoudrePrenom(cyc, document.getElementById(`${sid}-${cyc}-prenom`)?.value));
-  if(ban){ ban.hidden=!ada; const sp=ADAPTE_SPEC[sid+'|'+cyc]; ban.innerHTML='♿ Barème adapté pour cet élève (PAI/PAP)'+(ada&&sp?'<br><span style="font-weight:600">'+sp.banniere+'</span>':'')+(ada?resumeAdapte(sid,cyc):''); }
+  if(ban){ ban.hidden=!ada; const sp=ADAPTE_SPEC[sid+'|'+cyc]; ban.innerHTML='♿ Barème adapté pour cet élève (PAI/PAP)'+(ada&&sp?'<br><span style="font-weight:600">'+sp.banniere+'</span>':'')+(ada&&window.BaremeAuto&&BaremeAuto.PAI[sid]&&!(sp&&sid==='course-longue')?'<br><span style="font-weight:600">'+BaremeAuto.PAI[sid]+'</span>':'')+(ada?resumeAdapte(sid,cyc):''); majTerrains(); }
   const sp=ADAPTE_SPEC[sid+'|'+cyc];
   if(sp) Object.keys(sp.hints).forEach(function(cid){ var h=document.getElementById(`${sid}-${cyc}-hint-${cid}`); if(h){ if(h.dataset.orig===undefined) h.dataset.orig=h.textContent; h.textContent=ada?sp.hints[cid]:h.dataset.orig; } });
   ['abs','nn'].forEach(function(k){ var b=document.getElementById(sid+'-'+cyc+'-'+k); if(b) b.disabled=!prenomOk; });
@@ -1021,7 +1023,7 @@ function resumeAdapte(sid,cyc){
   try{
     const sport=SPORTS.find(x=>x.id===sid); const L=[];
     eff(sport,cyc).criteres.forEach(c=>{ const t=window.BaremeAuto&&BaremeAuto.tableau(sid,c); if(t&&t.adapte) L.push(c.label.replace(/^[^\wÀ-ÿ]*/,'')); });
-    return L.length?'<br><span style="font-weight:600">Tolérance sur : '+L.join(', ')+' (performance ×0,8 : 12 min comptent 15 min, temps +25 %).</span>':'';
+    return L.length?'<br><span style="font-weight:600">Tolérance sur : '+L.join(', ')+'.</span>':'';
   }catch(e){ return ''; }
 }
 // Barème adapté (PAI/PAP) : consignes affichées à la place des consignes normales pour l'élève marqué « adapté ».
