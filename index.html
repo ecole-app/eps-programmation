@@ -2995,7 +2995,7 @@ function docAppRender(){
   const box=document.getElementById('docAppListe'); if(!box) return;
   const RAPPORTS=[{t:"Contrôle des programmations et barèmes 2026-27",u:"https://claude.ai/artifact/Gt9JxLK5so4gQSmFh1TQGF"},{t:"Programmation EPS comparée (PDF du collège)",u:"https://claude.ai/artifact/1ctxyjnXbDJ98QVRGniM7g"}];
   const CAT={relais:'🏃 Relais',basket:'🏀 Basket-ball',badminton:'🏸 Badminton',
-    'vma-tableau':'⏱️ Course longue et demi-fond','suivi-cl':'⏱️ Course longue et demi-fond','suivi-oublis':'⏱️ Course longue et demi-fond','memo-vma':'⏱️ Course longue et demi-fond',
+    'vma-tableau':'⏱️ Course longue et demi-fond','suivi-cl':'⏱️ Course longue et demi-fond','suivi-df':'⏱️ Course longue et demi-fond','suivi-oublis':'⏱️ Course longue et demi-fond','memo-vma':'⏱️ Course longue et demi-fond',
     'co-meons-cachee':'🧭 Course d\'orientation','co-meons':'🧭 Course d\'orientation','co-gymnase-grille':'🧭 Course d\'orientation','co-grille-cour':'🧭 Course d\'orientation','co-cartons':'🧭 Course d\'orientation',
     'renfo-suivi':'💪 Renforcement musculaire','renfo-word':'💪 Renforcement musculaire'};
   const ORDRE=['🏀 Basket-ball','🏸 Badminton','🏃 Relais','⏱️ Course longue et demi-fond','🧭 Course d\'orientation','💪 Renforcement musculaire','📚 Programmation et programmes'];
@@ -3041,7 +3041,8 @@ const DOCS_SPECIAUX=[
   {id:'suivi-oublis', icone:'📋', titre:'Fiche de suivi · oublis par séance (course longue)', etat:'Coche qui a oublié sa fiche, séance par séance · points /3 automatiques'},
   {id:'prog-sports', icone:'📚', titre:'Programmation des sports (fiches APSA)', etat:'Touche les fiches à ajouter · un seul PDF à envoyer'},
   {id:'renfo-suivi', icone:'💪', titre:'Fiche de suivi · renforcement musculaire', etat:'Une page par groupe · 10 exercices · séances + évaluation'},
-  {id:'suivi-cl', icone:'🏃', titre:'Fiche de suivi élève · course longue', etat:'Une page par élève · choisis la classe et le nombre de séances'}
+  {id:'suivi-cl', icone:'🏃', titre:'Fiche de suivi élève · course longue', etat:'Une page par élève · choisis la classe et le nombre de séances'},
+  {id:'suivi-df', icone:'⏱️', titre:'Fiche de suivi élève · demi-fond (5e)', etat:'Pour les 5e · une page par élève · nombre de séances pris dans le planning'}
 ];
 let docSpecialId=null;
 function docImprimerHtml(html){
@@ -3061,12 +3062,13 @@ function docSpecialOuvrir(id){
   const d=DOCS_SPECIAUX.find(x=>x.id===id); if(!d) return;
   docSpecialId=id;
   document.getElementById('docAppTitre').textContent=d.icone+' '+d.titre;
-  document.getElementById('docAppBody').innerHTML=id==='prog-sports'?progSportsHtml():id==='renfo-suivi'?renfoSuiviHtml():id==='vma-tableau'?vmaHtml():id==='relais'?relaisHtml():id==='basket'?basketHtml():id==='badminton'?badmintonHtml():id==='suivi-oublis'?fsHtml():id==='co-cartons'?coCartonsHtml():suiviClHtml();
+  document.getElementById('docAppBody').innerHTML=id==='prog-sports'?progSportsHtml():id==='renfo-suivi'?renfoSuiviHtml():id==='vma-tableau'?vmaHtml():id==='relais'?relaisHtml():id==='basket'?basketHtml():id==='badminton'?badmintonHtml():id==='suivi-oublis'?fsHtml():id==='co-cartons'?coCartonsHtml():id==='suivi-df'?suiviDfHtml():suiviClHtml();
   const b=document.getElementById('docAppImpBtn'); b.style.display='none';
   document.getElementById('docAppOverlay').classList.add('open');
   document.getElementById('docAppOverlay').classList.toggle('vma-mode',id==='vma-tableau');
   document.body.classList.add('modal-open');
   if(id==='suivi-cl') suiviClInfo();
+  if(id==='suivi-df') suiviDfInfo();
   if(id==='prog-sports') psRendre();
   if(id==='renfo-suivi') renfoInfo();
   if(id==='vma-tableau') vmaRendre();
@@ -3329,6 +3331,91 @@ function suiviClGenerer(){
   let nb=parseInt(document.getElementById('scNb').value,10); if(!(nb>=3&&nb<=20)) nb=10;
   try{ localStorage.setItem('fiche-suivi-seances',String(nb)); }catch(e){}
   docImprimerHtml(ficheSuiviHtml('course-longue',cl,nb,getEleves(currentYear)[cl]||[]));
+}
+
+// — Fiche de suivi élève · demi-fond (imprimable, une page A4 paysage par élève) —
+function dfSeancesPlanning(cl){
+  for(const p of (periodes()||[])){
+    const items=(planning()[p.id]||{})[cl]||[];
+    for(let i=0;i<items.length;i++){
+      const it=items[i]; if(it.apsa!=='Demi-fond') continue;
+      const parSem=(creneaux[cl]||{}).seances||2;
+      const key=`${currentYear}_${p.id}_${cl}_${i}_${slugSport(it.apsa)}`;
+      try{ return buildSeances(cl,it.apsa,it.semaines,parSem,getCancelledSlots(key),getPhaseShift(currentYear,p.id,cl),getSauts(key)); }catch(e){ return null; }
+    }
+  }
+  return null;
+}
+function suiviDfHtml(){
+  return `<p class="da-lead">Fiche de suivi du demi-fond <b>pour les 5e</b> : une page A4 par élève, avec une ligne par séance de ton planning. Les prénoms viennent de ta liste « Élèves ».</p>
+  <div style="display:flex;flex-direction:column;gap:12px;max-width:340px">
+  <input type="hidden" id="sdClasse" value="5e">
+  <label>Nombre de séances (3 à 20) <input id="sdNb" type="number" min="3" max="20" value="9" style="width:100%;padding:8px;font-size:1rem"></label>
+  <div id="sdInfo" style="font-size:.8rem;color:var(--muted)"></div>
+  <button type="button" class="btn btn-teal" onclick="suiviDfGenerer()">📄 Générer les fiches (PDF)</button></div>`;
+}
+function suiviDfInfo(){
+  const cl=document.getElementById('sdClasse').value, n=(getEleves(currentYear)[cl]||[]).length;
+  const r=dfSeancesPlanning(cl);
+  if(r){ document.getElementById('sdNb').value=Math.min(20,Math.max(3,r.nominal)); }
+  document.getElementById('sdInfo').textContent=(r?r.nominal+' séances de demi-fond dans ton planning en '+cl+'. ':'Pas de demi-fond planifié en '+cl+' : nombre de séances à régler. ')+(n?n+' élèves : '+n+' pages.':'Aucun élève enregistré : une fiche vierge.');
+}
+function dfVmaEleve(cl,nom){
+  const len=parseFloat(localStorage.getItem('vma-piste'))||120;
+  for(const n of [3,2,1]){ const d=vmaLire(cl,n); const m=vmaDist(((d.d||{})[nom]),len); if(m) return m/100; }
+  return null;
+}
+function suiviDfGenerer(){
+  const cl=document.getElementById('sdClasse').value;
+  let nb=parseInt(document.getElementById('sdNb').value,10); if(!(nb>=3&&nb<=20)) nb=9;
+  const r=dfSeancesPlanning(cl);
+  const titres=[]; for(let i=0;i<nb;i++) titres.push(r&&r.list[i]?r.list[i].titre:'');
+  docImprimerHtml(ficheDemiFondHtml(cl,nb,titres,getEleves(currentYear)[cl]||[]));
+}
+function ficheDemiFondHtml(cl,nb,titres,noms){
+  const len=parseFloat(localStorage.getItem('vma-piste'))||120;
+  const dur=vmaDuree();
+  let pcts=vmaPcts().slice(0,3); if(pcts.length<3) pcts=[80,90,100];
+  const ico=(d,c)=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${c||'#444'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px">${d}</svg>`;
+  const face=ico('<circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.5 2.3 2 4 2s3-.5 4-2M9 9.5h.01M15 9.5h.01"/>')+' '+ico('<circle cx="12" cy="12" r="9"/><path d="M8.5 15h7M9 9.5h.01M15 9.5h.01"/>')+' '+ico('<circle cx="12" cy="12" r="9"/><path d="M8 16c1-1.3 2.3-2 4-2s3 .7 4 2M8 9.5l2 1M16 9.5l-2 1"/>');
+  const timer=ico('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/>','#0a5c5a').replace('width="15" height="15"','width="22" height="22"');
+  const flag=ico('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>','#fff'), pen=ico('<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>','#fff');
+  const tm='<span class="tm">___ t + ___ m</span>';
+  const tmDe=m=>{ let t=Math.floor(m/len), r=Math.round((m-t*len)/20)*20; if(r>=len){t++;r=0;} return (t?t+' t':'')+(t&&r?' + ':'')+(r?r+' m':'')+(!t&&!r?'0':''); };
+  const hL=Math.max(22,Math.min(34,Math.floor(330/nb)));
+  const ligne=i=>{
+    const n=i+1, t=(titres[i]||'');
+    if(n===1) return `<tr style="height:${hL}px"><td class="n">1</td><td class="l"><b>Test VMA</b></td><td colspan="3" class="l sm">Je cours 6 min : ___ tours + ___ m = ______ m</td><td colspan="2" class="l sm"><b>VMA = m ÷ 100 = ____ km/h</b></td><td></td><td>${face}</td></tr>`;
+    if(n===nb) return `<tr style="height:${hL}px"><td class="n">${n}</td><td class="l"><b>Course bilan</b></td><td colspan="6" class="bil">détail dans le cadre « Course bilan »</td><td></td></tr>`;
+    return `<tr style="height:${hL}px"><td class="n">${n}</td><td class="l"><b>${t}</b></td><td></td><td>${tm}</td><td></td><td>${tm}</td><td></td><td></td><td>${face}</td></tr>`;
+  };
+  let lignes=''; for(let i=0;i<nb;i++) lignes+=ligne(i);
+  const page=nom=>{
+    const v=null, vTxt='______ km/h';
+    const al=['Lente','Moyenne','Rapide'];
+    const bil=pcts.map((pc,k)=>{ const m=v?v*dur*pc/6:null; return `<tr><td>${k+1}</td><td>${al[k]}</td><td>${v?pc:''}</td><td>${m?Math.round(m):''}</td><td>${m?`<span class="tm">${tmDe(m)}</span>`:tm}</td><td></td><td>${tm}</td><td></td></tr>`; }).join('');
+    return `<section>
+    <div class="top"><h1>${timer} Mon cycle de demi-fond · 5e</h1><div class="id"><div>Nom : <b>${nom?nom.replace(/</g,'&lt;'):''}</b></div><div>Ma VMA : <b>${vTxt}</b></div></div></div>
+    <table class="t"><tr><th rowspan="2">Séance</th><th rowspan="2" style="width:22%">Ce que je travaille</th><th rowspan="2">% VMA</th><th colspan="2">Distance visée</th><th colspan="2">Distance réalisée</th><th rowspan="2">Écart (m)</th><th rowspan="2">Mon ressenti</th></tr><tr><th>tours + m</th><th>total (m)</th><th>tours + m</th><th>total (m)</th></tr>${lignes}</table>
+    <div class="two"><div><div class="bar">${flag} Course bilan : 3 courses de ${dur} min</div>
+    <table class="t"><tr><th rowspan="2"></th><th rowspan="2">Allure</th><th rowspan="2">% VMA</th><th colspan="2">Visée</th><th colspan="2">Réalisée</th><th rowspan="2">Écart (m)</th></tr><tr><th>m</th><th>tours + m</th><th>m</th><th>tours + m</th></tr>${bil}</table></div>
+    <div><div class="bar">${pen} Mon analyse de cycle</div><div class="q"><b>Ce que j'ai progressé :</b></div><div class="q"><b>Là où je perds du temps :</b></div><div class="q"><b>Mon objectif pour la prochaine fois :</b></div></div></div>
+    </section>`;
+  };
+  const liste=noms.length?noms:[''];
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Fiche de suivi demi-fond ${cl}</title><style>
+  @page{size:A4 landscape;margin:8mm}
+  body{font-family:Arial,sans-serif;color:#222;font-size:10px;margin:0}
+  section{page-break-after:always}section:last-child{page-break-after:auto}
+  h1{margin:0;color:#0a5c5a;font-size:19px}.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}
+  .id{display:flex;gap:18px;font-size:12px}.id div{border-bottom:1.5px solid #333;min-width:170px;padding-bottom:1px}
+  table.t{border-collapse:collapse;width:100%}.t td,.t th{border:1px solid #7a9;padding:2px 5px;text-align:center;vertical-align:middle}.t th{background:#e6f1f0;font-size:9px}
+  .t td.l{text-align:left}.t td.n{background:#0a5c5a;color:#fff;font-weight:bold;width:24px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .t td.sm{font-size:9px}.t td.bil{background:#f3f8f8;color:#555;font-size:9px}.tm{font-size:8.5px;color:#666;white-space:nowrap}
+  .two{display:flex;gap:12px;margin-top:6px}.two>div{flex:1}
+  .bar{background:#0a5c5a;color:#fff;font-weight:bold;padding:3px 8px;margin:0 0 4px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .q{border:1px solid #7a9;padding:4px 7px;min-height:30px;margin-top:4px;font-size:10px}
+  </style></head><body>${liste.map(page).join('')}</body></html>`;
 }
 
 function docFiltrer(c){ const f=document.getElementById('docFiltreCat'); if(f){ f.value=c; } docRender(); }

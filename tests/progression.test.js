@@ -174,7 +174,7 @@ describe("Documents préparés", () => {
   it("la séance de tests 6e, les attendus 2027 et le mémo VMA s'ouvrent depuis Documents", async () => {
     const p = await env.page("index.html", { stockage: { "eps-v2": APP } });
     await p.click(".nav-tab[onclick*=\"'documents'\"]");
-    assert.equal(await p.locator("button.da-card").count(), 13);
+    assert.equal(await p.locator("button.da-card").count(), 14);
     assert.equal(await p.locator("a.da-card").count(), 7);
     await p.evaluate(() => docAppOuvrir("tests-6e"));
     assert.match(await p.locator("#docAppBody").textContent(), /navette Luc-Léger/);
@@ -822,6 +822,18 @@ describe("Intervertir des sports (glisser-déposer)", () => {
     const p = await env.page("index.html");
     const r = await p.evaluate(() => [objDefaut("Renfo musculaire", "6e"), objDefaut("Renfo musculaire", "4e"), !!objDefaut("Renfo musculaire", "3e"), !!objDefaut("Ballon prisonnier", "5e")]);
     assert.deepEqual(r, ["", "", true, true]);
+    await p.close();
+  });
+});
+
+describe("Fiche de suivi demi-fond (5e, imprimable)", () => {
+  it("une page par élève, titre 5e, une ligne par séance", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      const h = ficheDemiFondHtml("5e", 9, ["Test VMA", "a", "b", "c", "d", "e", "f", "g", "Course bilan"], ["Léa Test", "Tom Test"]);
+      return { pages: (h.match(/<section>/g) || []).length, titre5e: /demi-fond · 5e/.test(h), lignes: (h.match(/class="n">/g) || []).length / 2, doc: DOCS_SPECIAUX.find((d) => d.id === "suivi-df").titre };
+    });
+    assert.equal(r.pages, 2); assert.ok(r.titre5e); assert.equal(r.lignes, 9); assert.match(r.doc, /5e/);
     await p.close();
   });
 });
