@@ -783,6 +783,7 @@ header{background:var(--teal-d);color:#fff;padding:0 1.25rem;display:flex;align-
   .fiche-edit-input{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:0.8rem;color:var(--text);background:var(--bg);outline:none;transition:border 0.15s;margin-top:4px}
   .fiche-edit-input:focus{border-color:var(--teal);background:#fff}
   .fiche-edit-ta{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:0.78rem;color:var(--text);background:var(--bg);outline:none;resize:vertical;min-height:48px;transition:border 0.15s}
+  textarea.fiche-edit-ta,textarea.note-area{resize:none;overflow:hidden}
   .fiche-edit-ta:focus{border-color:var(--teal);background:#fff}
   .fiche-field-label{font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:3px;margin-top:8px;display:block}
   .fiche-ciblage-box{background:rgba(240,165,0,0.08);border:1.5px solid rgba(240,165,0,0.3);border-radius:9px;padding:0.875rem 1rem}
@@ -1969,7 +1970,7 @@ function confirmAdd(){
   const sem=parseInt(document.getElementById('addSemaines').value)||6;
   const ca=document.getElementById('addCA').value;
   const note=document.getElementById('addNote').value;
-  const obj=document.getElementById('addObjectif').value;
+  const obj=document.getElementById('addObjectif').value||objDefaut(selectedSport,cl);
   if(!planning()[pid]) planning()[pid]={};
   if(!planning()[pid][cl]) planning()[pid][cl]=[];
   planning()[pid][cl].push({apsa:selectedSport,famille:fam,semaines:sem,ca,note,objectif:obj});
@@ -1979,6 +1980,37 @@ function confirmAdd(){
   showToast('✅ APSA ajoutée !');
 }
 
+// ═══ OBJECTIFS PÉDAGOGIQUES PAR APSA × CLASSE (suggestions modifiables dans la fiche) ═══
+const OBJ_PEDA={
+"Relais":{"6e":"Courir vite sur sa fraction et passer le témoin dans la zone sans ralentir.","5e":"Transmettre dans la zone en partant sur une marque au sol.","4e":"Transmettre en aveugle sans ralentir et ajuster sa marque avec son partenaire.","3e":"Transmettre en aveugle à pleine vitesse, régler sa marque, choisir et justifier l'ordre de passage."},
+"Course longue durée":{"6e":"Courir 15 min sans s'arrêter, à allure régulière, en annonçant sa durée.","5e":"Courir 12 min à une allure choisie à partir de sa VMA, et relever les passages d'un camarade.","4e":"Construire un projet de course à partir de sa VMA et le tenir sur 12 min.","3e":"Établir et tenir un projet basé sur sa VMA, et conseiller un camarade après sa course."},
+"Demi-fond":{"6e":"Courir 8 min à allure soutenue, en s'appuyant sur ses sensations.","5e":"Courir 3 × 3 min à 3 allures annoncées, choisies avec sa VMA.","4e":"Construire un projet à 3 allures à partir de sa VMA, le tenir et analyser l'écart.","3e":"Planifier un projet à 3 allures, l'analyser et proposer un ajustement pour la course suivante."},
+"Sprint":{"6e":"Courir 40 m le plus vite possible, en réagissant au signal.","5e":"Produire un effort maximal sur 50 m avec une bonne technique de départ.","4e":"Améliorer son départ en appuis décalés et sa montée en vitesse sur 50 m.","3e":"Analyser sa course (vitesse, décélération) pour améliorer son 50 m."},
+"Combiné athlétique":{"6e":"Faire la meilleure performance cumulée en course, bonds et lancer.","5e":"Réaliser le combiné en annonçant son total avant l'épreuve.","4e":"Planifier son combiné, annoncer son total et analyser l'écart.","3e":"Planifier où gagner des points, réaliser le combiné et analyser l'écart avec son projet."},
+"Basket-ball":{"6e":"S'organiser à 3 ou 4 pour progresser vers la cible, respecter les règles et arbitrer.","5e":"Conserver la balle et progresser en passant à un partenaire démarqué.","4e":"S'organiser pour créer des déséquilibres, marquer et défendre collectivement.","3e":"Créer des situations favorables (surnombre, contre-attaque), défendre, arbitrer et analyser un match."},
+"Football":{"6e":"Conduire, passer et tirer en jeu simple, en équipe.","5e":"Conserver le ballon par des passes et progresser vers le but.","4e":"Utiliser l'espace de jeu pour créer des occasions de but.","3e":"Créer des déséquilibres (largeur, appels en profondeur), arbitrer et analyser un match."},
+"Rugby à 7":{"6e":"Avancer en passant en arrière et soutenir le porteur.","5e":"Avancer en passant en arrière et respecter la règle du toucher.","4e":"Créer des surnombres pour aplatir, défendre en ligne et arbitrer.","3e":"Créer et exploiter le surnombre, défendre en ligne, analyser le jeu de son équipe."},
+"Ultimate":{"6e":"Lancer et recevoir le disque avec précision, sans courir avec lui.","5e":"Lancer et recevoir à 10 m, auto-arbitrer avec l'aide de l'enseignant.","4e":"Construire une attaque collective et appliquer l'esprit du jeu avec exigence.","3e":"Construire une attaque collective, auto-arbitrer seul et observer l'esprit de jeu de l'adversaire."},
+"Ballon prisonnier":{"6e":"Lancer avec précision, esquiver et libérer ses partenaires.","5e":"Non évalué cette année (joué en 2e partie de cycle).","4e":"Éliminer en construisant une stratégie collective d'attaque et de défense.","3e":"Éliminer en tenant un rôle défini dans la stratégie d'équipe, et arbitrer."},
+"Badminton":{"6e":"Mettre le volant en jeu, maintenir l'échange et compter les points.","5e":"Renvoyer loin ou court pour déplacer l'adversaire, servir court et long.","4e":"Varier les trajectoires, se replacer au centre et arbitrer.","3e":"Construire le point (smash, amorti), arbitrer et conseiller un joueur."},
+"Tennis de table":{"6e":"Mettre la balle en jeu, maintenir des échanges réguliers et compter les points.","5e":"Maintenir l'échange en coup droit et revers, et commencer à diriger la balle.","4e":"Construire l'échange par la régularité et la variation, et gérer le score.","3e":"Construire le point (placement, effet, accélération) et conseiller un joueur."},
+"Acrosport":{"6e":"Créer des figures à 3 en sécurité et tenir les rôles porteur, voltigeur, pareur.","5e":"Réaliser un enchaînement de 4 figures en sécurité devant un jury d'élèves.","4e":"Composer un enchaînement de 5 figures synchronisé au compte, et juger un groupe.","3e":"Créer une composition artistique, se filmer, et la faire évoluer."},
+"Renfo musculaire":{"6e":"Réaliser 4 exercices au poids du corps avec une bonne posture, et connaître les muscles sollicités.","5e":"Réaliser un circuit de 6 exercices avec la bonne technique et mesurer ses progrès.","4e":"Réaliser un circuit de 8 exercices en suivant la fiche de son groupe.","3e":"Réaliser et ajuster le programme de sa fiche, avec la bonne technique, en mesurant ses progrès."},
+"Course d'orientation":{"6e":"Lire une carte simplifiée et trouver des balises en binôme, dans une zone connue.","5e":"Orienter sa carte et trouver des balises dans un espace délimité, en respectant l'heure de retour.","4e":"Planifier son parcours et décider seul, en gérant sa sécurité.","3e":"Planifier un itinéraire, le réaliser seul dans un milieu moins connu, et analyser ses erreurs."},
+"Lutte":{"6e":"S'engager en sécurité, déséquilibrer son adversaire et le mettre au sol.","5e":"Déséquilibrer et amener au sol en sécurité, et arbitrer un combat simple.","4e":"Déséquilibrer, amener au sol et contrôler l'adversaire, et arbitrer.","3e":"Enchaîner déséquilibre, projection et contrôle au bon moment, et conseiller un lutteur."}
+};
+OBJ_PEDA["Course relais"]=OBJ_PEDA["Relais"];
+function objDefaut(apsa,cl){return (OBJ_PEDA[apsa]||{})[cl]||'';}
+const escAttr=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+
+// ═══ Champs de texte : la hauteur suit le contenu ═══
+function autoGrow(el){if(!el||!el.scrollHeight)return;el.style.height='auto';el.style.height=el.scrollHeight+2+'px';}
+function autoGrowTous(){document.querySelectorAll('textarea.fiche-edit-ta,textarea.note-area').forEach(autoGrow);}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea.fiche-edit-ta,textarea.note-area'))autoGrow(e.target);});
+let _agRaf=0;
+new MutationObserver(()=>{cancelAnimationFrame(_agRaf);_agRaf=requestAnimationFrame(autoGrowTous);}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+window.addEventListener('resize',autoGrowTous);
 // ═══ FICHE APSA ═══
 function openFiche(pid,cl,idx){
   ficheTarget={pid,cl,idx};
@@ -1999,7 +2031,7 @@ function openFiche(pid,cl,idx){
     </div>
     <div class="fiche-section">
       <div class="fiche-section-hd"><span class="fiche-section-icon">🎯</span><span class="fiche-section-title">Objectif pédagogique</span></div>
-      <input class="form-input" id="ficheObj" value="${item.objectif||''}" placeholder="Ex : coopération, endurance…">
+      <textarea class="note-area" id="ficheObj" rows="3" placeholder="Ex : coopération, endurance…">${escAttr(item.objectif||objDefaut(item.apsa,cl))}</textarea>
     </div>
     <div class="fiche-section">
       <div class="fiche-section-hd"><span class="fiche-section-icon">🎓</span><span class="fiche-section-title">Champ d'apprentissage</span></div>
@@ -2341,10 +2373,10 @@ function openFicheModal(id){
       <span class="fiche-field-label">Modifier</span><textarea class="fiche-edit-ta" id="ffond">${g('fond','')}</textarea></div>
     <div class="fiche-section"><div class="fiche-section-hd"><span class="fiche-section-icon">📋</span><span class="fiche-section-title">Conditions d'enseignement</span></div>
       <div class="fiche-cond-grid">
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Matériels</div><input class="fiche-edit-input" id="fmateriel" value="${g('materiel',s.materiel||'')}"></div>
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Temporelles</div><input class="fiche-edit-input" id="ftemporel" value="${g('temporel',s.temporel||'')}"></div>
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Espace</div><input class="fiche-edit-input" id="fespace" value="${g('espace',s.espace||'')}"></div>
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Effectif</div><input class="fiche-edit-input" id="feffectif" value="${g('effectif',s.effectif||'')}"></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Matériels</div><textarea class="fiche-edit-ta" rows="1" id="fmateriel" style="min-height:0;margin-top:4px">${g('materiel',s.materiel||'')}</textarea></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Temporelles</div><textarea class="fiche-edit-ta" rows="1" id="ftemporel" style="min-height:0;margin-top:4px">${g('temporel',s.temporel||'')}</textarea></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Espace</div><textarea class="fiche-edit-ta" rows="1" id="fespace" style="min-height:0;margin-top:4px">${g('espace',s.espace||'')}</textarea></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Effectif</div><textarea class="fiche-edit-ta" rows="1" id="feffectif" style="min-height:0;margin-top:4px">${g('effectif',s.effectif||'')}</textarea></div>
       </div></div>
     <div class="fiche-section"><div class="fiche-section-hd"><span class="fiche-section-icon">📘</span><span class="fiche-section-title">Attendus officiels du champ</span></div>
       ${blocAFC(s.ca)}</div>
@@ -4472,7 +4504,7 @@ function openSeanceFiche(key){
       </div>
     </div>
     <div class="fiche-section"><div class="fiche-section-hd"><span class="fiche-section-icon">🎯</span><span class="fiche-section-title">Titre et sous-titre (modifiables)</span></div>
-      <input class="fiche-edit-ta" id="sftitre" style="min-height:0;height:auto;font-weight:700" value="${(s.titre||'').replace(/"/g,'&quot;')}" placeholder="Titre de la séance">
+      <textarea class="fiche-edit-ta" rows="1" id="sftitre" style="min-height:0;font-weight:700" placeholder="Titre de la séance">${s.titre||''}</textarea>
       <textarea class="fiche-edit-ta" id="sfsous" style="min-height:60px;margin-top:6px" placeholder="Sous-titre / contenu">${s.contenu||''}</textarea>
       <div style="font-size:0.7rem;color:var(--muted);margin-top:4px">Ex. badminton 5e : retire « double » → simple uniquement. <a href="javascript:void(0)" onclick="resetSeanceTitres()">Rétablir l'original</a></div></div>
     ${sd&&sd.id==='badminton'&&cl!=='6e'?`<div class="fiche-section">${boutonBadminton(sd,cl,'#0e7c7b',s.num,false,s.type==='eval')} <span style="font-size:0.72rem;color:var(--muted)">Tournoi montante-descendante, notation par cases</span></div>`:''}
@@ -4480,10 +4512,10 @@ function openSeanceFiche(key){
     ${sd&&sd.id==='relais'?`<div class="fiche-section">${boutonRelais(sd,cl,'#0e7c7b',s.num)} <span style="font-size:0.72rem;color:var(--muted)">Groupes, ordre de passage, exercices animés, notation</span></div>`:''}
     <div class="fiche-section"><div class="fiche-section-hd"><span class="fiche-section-icon">📋</span><span class="fiche-section-title">Conditions</span></div>
       <div class="fiche-cond-grid">
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Lieu</div><input class="fiche-edit-input" id="sflieu" value="${g('lieu',lieu.nom)}"></div>
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Matériel</div><input class="fiche-edit-input" id="sfmateriel" value="${g('materiel',(sd&&sd.materiel)||'')}"></div>
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Espace</div><input class="fiche-edit-input" id="sfespace" value="${g('espace',(sd&&sd.espace)||'')}"></div>
-        <div class="fiche-cond-item"><div class="fiche-cond-label">Effectif</div><input class="fiche-edit-input" id="sfeffectif" value="${g('effectif',effectifDefaut)}"></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Lieu</div><textarea class="fiche-edit-ta" rows="1" id="sflieu" style="min-height:0;margin-top:4px">${g('lieu',lieu.nom)}</textarea></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Matériel</div><textarea class="fiche-edit-ta" rows="1" id="sfmateriel" style="min-height:0;margin-top:4px">${g('materiel',(sd&&sd.materiel)||'')}</textarea></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Espace</div><textarea class="fiche-edit-ta" rows="1" id="sfespace" style="min-height:0;margin-top:4px">${g('espace',(sd&&sd.espace)||'')}</textarea></div>
+        <div class="fiche-cond-item"><div class="fiche-cond-label">Effectif</div><textarea class="fiche-edit-ta" rows="1" id="sfeffectif" style="min-height:0;margin-top:4px">${g('effectif',effectifDefaut)}</textarea></div>
       </div></div>
     <div class="fiche-section"><div class="fiche-section-hd"><span class="fiche-section-icon">⏱️</span><span class="fiche-section-title">Déroulé horaire</span><button type="button" class="btn btn-outline" style="margin-left:auto;padding:4px 10px;font-size:0.72rem" title="Remplacer par le déroulé proposé (avec les situations pratiques)" onclick="regenDeroule()">↺ Proposition</button></div>
       <textarea class="fiche-edit-ta" id="sfderoule" style="min-height:320px;white-space:pre-wrap">${g('deroule',buildDerouleText(cl,s,sd))}</textarea></div>

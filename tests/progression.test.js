@@ -779,3 +779,24 @@ describe("PAI/PAP validés : bonus de seuil, rang de tournoi, report de la défe
     await p.close();
   });
 });
+
+describe("Objectifs pédagogiques pré-remplis", () => {
+  it("la fiche propose l'objectif de l'APSA pour la classe, modifiable", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      const it = planning().P1["6e"][0];
+      const saved = it.objectif; it.objectif = "";
+      openFiche("P1", "6e", 0);
+      const propose = document.getElementById("ficheObj").value;
+      document.getElementById("ficheObj").value = "Mon objectif";
+      saveFiche();
+      const garde = planning().P1["6e"][0].objectif;
+      return { propose, garde, a: objDefaut("Course relais", "3e"), c: objDefaut("Inconnu", "6e"), saved };
+    });
+    assert.match(r.propose, /témoin/);
+    assert.equal(r.garde, "Mon objectif");
+    assert.match(r.a, /ordre de passage/);
+    assert.equal(r.c, "");
+    await p.close();
+  });
+});
