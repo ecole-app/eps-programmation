@@ -582,6 +582,44 @@ describe("Passer des séances (semaine d'évaluation)", () => {
   });
 });
 
+describe("Revenir à une séance précédente", () => {
+  it("remet les séances passées, rejoue les séances déjà faites et décale tout le cycle", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", '<select id="trv"><option value="2" selected>2</option></select>');
+      // séances 1 et 2 passées : on est à la séance 3, on revient à 2 -> 2 est simplement remise, pas de rejeu
+      localStorage.setItem("seances-saut-K", JSON.stringify([1, 2]));
+      revenirVers("K", 3, "trv"); const a = [...getSauts("K")];
+      // pas de séance passée : à la séance 3, retour à 2 -> 1 séance rejouée, cycle reculé de 1
+      retablirSauts("K"); revenirVers("K", 3, "trv"); const b = [...getSauts("K")];
+      const l = buildSeances("5e", "Badminton", 4, 2, new Set(), 0, getSauts("K"));
+      const l0 = buildSeances("5e", "Badminton", 4, 2, new Set(), 0, new Set());
+      return { a, b, nums: l.list.map((x) => x.num), nominal: l.nominal, retour: l.retour, eval: l.list[l.list.length - 1].type, sem1: l.list[0].semaine, sem1base: l0.list[0].semaine, passees: l.passees };
+    });
+    assert.deepEqual(r.a, [1]);
+    assert.deepEqual(r.b, [-1]);
+    assert.deepEqual(r.nums, [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(r.nominal, 8); assert.equal(r.retour, 1); assert.equal(r.eval, "eval");
+    assert.ok(r.sem1 >= r.sem1base);
+    assert.deepEqual(r.passees, []);
+    await p.close();
+  });
+  it("la séance du jour devient la séance choisie", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", '<select id="trv2"><option value="1" selected>1</option></select>');
+      const avant = buildSeances("5e", "Badminton", 4, 2, new Set(), 0, new Set());
+      const jour = avant.list[2]; // séance 3, créneau du jour
+      revenirVers("K2", 3, "trv2");
+      const apres = buildSeances("5e", "Badminton", 4, 2, new Set(), 0, getSauts("K2"));
+      const auJour = apres.list.find((x) => x.semaine === jour.semaine && (x.partie || 1) === (jour.partie || 1));
+      return auJour.num;
+    });
+    assert.equal(r, 1);
+    await p.close();
+  });
+});
+
 describe("Course longue 6e : élève adapté (PAP) court 12 min", () => {
   it("la consigne de durée passe à 12 min pour un élève adapté, et revient pour les autres", async () => {
     const p = await env.page("baremes.html");

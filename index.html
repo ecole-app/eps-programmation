@@ -4124,8 +4124,12 @@ function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, saut
   const shift = phaseShift||0;
   const activeSlots = [];
   const cancelledInfo = [];
+  // Retour en arrière : stocké dans le même ensemble que les séances passées, sous la forme d'un entier négatif (-d).
+  // Les d premiers créneaux restent vides : tout le cycle recule d'autant (les séances déjà faites sont rejouées).
+  const ret = Math.max(0, ...[...(sautSet||[])].filter(x=>x<0).map(x=>-x));
+  const slotsVoulus = nominalTotal + ret;
   let week = 0, prevCum = 0;
-  while(activeSlots.length < nominalTotal && week < 300){
+  while(activeSlots.length < slotsVoulus && week < 300){
     week++;
     const cum = frac>0 ? Math.round(week*frac) : 0;
     let c = base + (cum>prevCum ? 1 : 0);
@@ -4136,13 +4140,13 @@ function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, saut
       const key = slotKey(week, partie);
       if(cancelled.has(key)){ cancelledInfo.push({semaine:week, partie, totalPart:c, key}); continue; }
       activeSlots.push({semaine:week, partie, totalPart:c, key});
-      if(activeSlots.length >= nominalTotal) break;
+      if(activeSlots.length >= slotsVoulus) break;
     }
   }
-  const n = Math.max(1, activeSlots.length);
+  const n = Math.max(1, activeSlots.length - ret);
   const out = [];
   const saut = sautSet || new Set();
-  let slotIdx = 0; // séances passées : elles ne prennent pas de créneau, les suivantes avancent
+  let slotIdx = ret; // séances passées : elles ne prennent pas de créneau, les suivantes avancent
   for(let i=0;i<n;i++){
     if(saut.has(i+1) && i<n-1) continue;
     let titre, type, contenu;
@@ -4169,7 +4173,7 @@ function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, saut
     out.push({num:i+1, titre, type, contenu, obs, lieuKey, semaine:activeSlots[slotIdx].semaine, partie:activeSlots[slotIdx].partie, totalPart:activeSlots[slotIdx].totalPart, key:activeSlots[slotIdx].key});
     slotIdx++;
   }
-  return {list:out, cancelledInfo, nominal:n, passees:[...saut].filter(x=>x<n).sort((a,b)=>a-b)};
+  return {list:out, cancelledInfo, nominal:n, passees:[...saut].filter(x=>x>0&&x<n).sort((a,b)=>a-b), retour:ret};
 }
 
 function getCancelledSlots(itemKey){
@@ -4201,6 +4205,15 @@ function sauterVers(itemKey, cur, selId){
   const t=+document.getElementById(selId).value; if(!t||t<=cur) return;
   const set=getSauts(itemKey); for(let n=cur;n<t;n++) set.add(n);
   saveSauts(itemKey,set); renderSeances(); renderAujourdhui(); showToast('⏩ Séances '+cur+(t-1>cur?' à '+(t-1):'')+' passées — direction la séance '+t);
+}
+function revenirVers(itemKey, cur, selId){
+  const t=+document.getElementById(selId).value; if(!t||t>=cur) return;
+  const set=getSauts(itemKey);
+  let d=0; [...set].forEach(x=>{ if(x<0){ d=Math.max(d,-x); set.delete(x); } });
+  // Les séances de t à cur-1 déjà passées sont simplement remises ; celles réellement faites sont rejouées (le cycle recule).
+  let rejouees=0; for(let n=t;n<cur;n++){ if(set.has(n)) set.delete(n); else rejouees++; }
+  d+=rejouees; if(d>0) set.add(-d);
+  saveSauts(itemKey,set); renderSeances(); renderAujourdhui(); showToast('↩️ Retour à la séance '+t);
 }
 function retablirSauts(itemKey){ saveSauts(itemKey,new Set()); renderSeances(); renderAujourdhui(); showToast('Séances rétablies'); }
 function getCycleClos(itemKey){ try{ return JSON.parse(localStorage.getItem('cycle-clos-'+itemKey)||'null'); }catch(e){ return null; } }
@@ -4309,7 +4322,7 @@ function renderSeances(){
       const f = familleConfig[item.famille]||{icon:'🏃',label:''};
       const itemKey = `${currentYear}_${p.id}_${cl}_${itemIdx}_${slugSport(item.apsa)}`;
       const cancelledSet = getCancelledSlots(itemKey);
-      const {list, cancelledInfo, nominal, passees} = buildSeances(cl, item.apsa, item.semaines, parSem, cancelledSet, getPhaseShift(currentYear, p.id, cl), getSauts(itemKey));
+      const {list, cancelledInfo, nominal, passees, retour} = buildSeances(cl, item.apsa, item.semaines, parSem, cancelledSet, getPhaseShift(currentYear, p.id, cl), getSauts(itemKey));
       const nb = nominal;
       const sd = findSportData(item.apsa);
       html += `
@@ -4325,7 +4338,7 @@ function renderSeances(){
         </div>
         ${sd&&sd.pb?`<div style="background:var(--teal-g);border-left:3px solid var(--teal);border-radius:0 7px 7px 0;padding:8px 11px;margin-bottom:0.875rem;font-size:0.76rem;font-style:italic;color:var(--teal-d)">${sd.pb}</div>`:''}
         ${getCycleClos(itemKey)?(()=>{const c=getCycleClos(itemKey);return `<div style="background:#d8f3dc;color:#2d6a4f;border-radius:8px;padding:8px 11px;margin-bottom:0.875rem;font-size:0.76rem;font-weight:600">✅ Cycle clôturé le ${new Date(c.date).toLocaleDateString('fr-FR')} — ${c.motif}${c.detail?' ('+c.detail+')':''} <a href="javascript:void(0)" onclick="rouvrirCycle('${itemKey}')" style="margin-left:8px;color:#2d6a4f;text-decoration:underline">↩️ Rouvrir</a></div>`;})():''}
-        ${passees.length?`<div style="background:#fff3cd;color:#8a6100;border-radius:8px;padding:8px 11px;margin-bottom:0.875rem;font-size:0.76rem;font-weight:600">⏩ Séances passées : ${passees.join(', ')} <a href="javascript:void(0)" onclick="retablirSauts('${itemKey}')" style="margin-left:8px;color:#8a6100">↩️ rétablir</a></div>`:''}
+        ${(passees.length||retour)?`<div style="background:#fff3cd;color:#8a6100;border-radius:8px;padding:8px 11px;margin-bottom:0.875rem;font-size:0.76rem;font-weight:600">${passees.length?'⏩ Séances passées : '+passees.join(', '):''}${passees.length&&retour?' · ':''}${retour?'↩️ Cycle reculé de '+retour+' séance'+(retour>1?'s':''):''} <a href="javascript:void(0)" onclick="retablirSauts('${itemKey}')" style="margin-left:8px;color:#8a6100">↩️ rétablir</a></div>`:''}
         ${cancelledInfo.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0.875rem">${cancelledInfo.map(ci=>{
           const l=ci.partie?`S${ci.semaine} · ${ci.partie}/${ci.totalPart}`:`S${ci.semaine}`;
           const mo=getMotifs(itemKey)[ci.key];
@@ -4486,7 +4499,7 @@ function getAujourdhuiInfo(){
           } else {
             const seanceE = seanceEdit(seance,key);
             seanceDataMap[key] = {item, p:activeCycle, cl, s:seanceE, sd:findSportData(item.apsa), total:nominal};
-            results.push({cl, item, cycle:activeCycle, slot, seance:seanceE, key, itemKey, rawWeek, dispSemaine: rawWeek + dispOffset, total: nominal, suite:list.filter(x=>x.num>seance.num).map(x=>[x.num,x.titre]), hasAlternance: (parSem % 1) !== 0});
+            results.push({cl, item, cycle:activeCycle, slot, seance:seanceE, key, itemKey, rawWeek, dispSemaine: rawWeek + dispOffset, total: nominal, suite:list.filter(x=>x.num>seance.num).map(x=>[x.num,x.titre]), avant:buildSeances(cl, item.apsa, item.semaines, parSem, cancelledSet, phaseShift, new Set()).list.filter(x=>x.num<seance.num).map(x=>[x.num,x.titre]), hasAlternance: (parSem % 1) !== 0});
           }
         } else {
           const ci = (cancelledInfo||[]).find(c => c.semaine===rawWeek && (c.partie||1)===slot.partie);
@@ -4582,6 +4595,7 @@ function renderAujourdhui(){
         <button onclick="openSeanceAction('clos','${r.itemKey}','','${r.cl} — ${r.item.apsa.replace(/'/g,"\\'")}')" style="background:#fff;border:1.5px solid #2d6a4f;color:#2d6a4f;border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">✅ Clôturer le cycle</button>
       </div>
       ${(r.suite&&r.suite.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:0.6rem"><span style="font-size:0.74rem;font-weight:700;color:var(--muted)">⏩ Passer à :</span><select id="saut_${r.key}" style="flex:1;min-width:150px;padding:6px;font-size:0.8rem;border-radius:8px">${r.suite.map(([n,t])=>`<option value="${n}">${n} · ${String(t).slice(0,40)}</option>`).join('')}</select><button onclick="sauterVers('${r.itemKey}',${s.num},'saut_${r.key}')" style="background:#fff;border:1.5px solid ${col};color:${col};border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">Aller</button></div>`:''}
+      ${(r.avant&&r.avant.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:0.6rem"><span style="font-size:0.74rem;font-weight:700;color:var(--muted)">↩️ Revenir à :</span><select id="retour_${r.key}" style="flex:1;min-width:150px;padding:6px;font-size:0.8rem;border-radius:8px">${r.avant.slice().reverse().map(([n,t])=>`<option value="${n}">${n} · ${String(t).slice(0,40)}</option>`).join('')}</select><button onclick="revenirVers('${r.itemKey}',${s.num},'retour_${r.key}')" style="background:#fff;border:1.5px solid ${col};color:${col};border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">Aller</button></div>`:''}
       ${r.hasAlternance ? `<div style="margin-top:0.6rem"><a href="javascript:void(0)" onclick="toggleAujourdhuiPhase('${r.cycle.id}','${r.cl}')" style="font-size:0.7rem;color:var(--muted);text-decoration:underline">🔀 La ${r.cl} n'a pas cours cette semaine ? Corriger l'alternance</a></div>` : ''}
     </div>`;
   }).join('');
