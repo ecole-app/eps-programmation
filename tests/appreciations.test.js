@@ -207,3 +207,19 @@ describe("Bilan nuancé avec bonne moyenne", () => {
     await p.close();
   });
 });
+
+describe("Cases « absent(e) sur un cycle » et « une seule note »", () => {
+  it("donnent une vraie phrase, accordée, sans parenthèses", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    const r = await p.evaluate(() => {
+      document.getElementById("moyenne").value = "16";
+      sel = { applique: "pos", absent_cycle: "neg" }; const a = genPhrase(Object.keys(sel), true, "Neyla", "Neyla", "EPS", 0);
+      sel = { une_note: "neg" }; const b = genPhrase(Object.keys(sel), false, "Kaïs", "Kaïs", "EPS", 0);
+      return [a, b];
+    });
+    assert.match(r[0], /Absente sur (un|l'un des) cycles?, Neyla n'a pas pu être évaluée/);
+    assert.match(r[1], /Une seule note ce trimestre/);
+    r.forEach((t) => { assert.ok(t.length <= 250); assert.ok(!/\(/.test(t), t); });
+    await p.close();
+  });
+});
