@@ -175,7 +175,7 @@ describe("Documents préparés", () => {
     const p = await env.page("index.html", { stockage: { "eps-v2": APP } });
     await p.click(".nav-tab[onclick*=\"'documents'\"]");
     assert.equal(await p.locator("button.da-card").count(), 13);
-    assert.equal(await p.locator("a.da-card").count(), 6);
+    assert.equal(await p.locator("a.da-card").count(), 7);
     await p.evaluate(() => docAppOuvrir("tests-6e"));
     assert.match(await p.locator("#docAppBody").textContent(), /navette Luc-Léger/);
     await p.evaluate(() => { docAppFermer(); docAppOuvrir("afc-2027"); });
@@ -797,6 +797,31 @@ describe("Objectifs pédagogiques pré-remplis", () => {
     assert.equal(r.garde, "Mon objectif");
     assert.match(r.a, /ordre de passage/);
     assert.equal(r.c, "");
+    await p.close();
+  });
+});
+
+describe("Intervertir des sports (glisser-déposer)", () => {
+  it("l'échange garde les semaines de chaque créneau et met à jour l'objectif par défaut", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      const pl = planning();
+      const a0 = JSON.stringify(pl.P1["6e"][0]), b0 = JSON.stringify(pl.P2["6e"][0]);
+      const sa = pl.P1["6e"][0].semaines, sb = pl.P2["6e"][0].semaines;
+      const na = pl.P1["6e"][0].apsa, nb = pl.P2["6e"][0].apsa;
+      deplacerSport({ pid: "P1", cl: "6e", idx: 0 }, { pid: "P2", cl: "6e", idx: 0 });
+      const x = pl.P1["6e"][0], y = pl.P2["6e"][0];
+      return { x: x.apsa, y: y.apsa, sx: x.semaines, sy: y.semaines, na, nb, sa, sb, ox: x.objectif === objDefaut(nb, "6e") };
+    });
+    assert.equal(r.x, r.nb); assert.equal(r.y, r.na);
+    assert.equal(r.sx, r.sa); assert.equal(r.sy, r.sb);
+    assert.ok(r.ox);
+    await p.close();
+  });
+  it("les objectifs du planning sont mis à jour une fois, renfo 6e/5e/4e sans objectif", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => [objDefaut("Renfo musculaire", "6e"), objDefaut("Renfo musculaire", "4e"), !!objDefaut("Renfo musculaire", "3e"), !!objDefaut("Ballon prisonnier", "5e")]);
+    assert.deepEqual(r, ["", "", true, true]);
     await p.close();
   });
 });

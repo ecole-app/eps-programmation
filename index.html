@@ -783,6 +783,9 @@ header{background:var(--teal-d);color:#fff;padding:0 1.25rem;display:flex;align-
   .fiche-edit-input{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:0.8rem;color:var(--text);background:var(--bg);outline:none;transition:border 0.15s;margin-top:4px}
   .fiche-edit-input:focus{border-color:var(--teal);background:#fff}
   .fiche-edit-ta{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:0.78rem;color:var(--text);background:var(--bg);outline:none;resize:vertical;min-height:48px;transition:border 0.15s}
+  .apsa-tag[draggable=true]{cursor:grab}
+  .apsa-tag.dnd-src{opacity:.4}
+  .apsa-tag.dnd-over,.cl-cell.dnd-over{outline:2.5px dashed var(--teal);outline-offset:1px}
   textarea.fiche-edit-ta,textarea.note-area{resize:none;overflow:hidden}
   .fiche-edit-ta:focus{border-color:var(--teal);background:#fff}
   .fiche-field-label{font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:3px;margin-top:8px;display:block}
@@ -1771,11 +1774,11 @@ function renderGrid(){
     let html=`<div class="p-label"><div class="p-name">${p.name}</div><div class="p-dates">${p.dates}</div><div class="p-sem">${p.semaines} sem.</div></div>`;
     classes.forEach(cl=>{
       const items=(planning()[p.id]||{})[cl]||[];
-      html+=`<div class="cl-cell">`;
+      html+=`<div class="cl-cell" data-pid="${p.id}" data-cl="${cl}">`;
       items.forEach((item,idx)=>{
         const f=familleConfig[item.famille]||{icon:'❓',cls:'',color:'#999'};
         const h=Math.round(item.semaines*(creneaux[cl]?.seances||2));
-        html+=`<div class="apsa-tag ${f.cls}" onclick="openFiche('${p.id}','${cl}',${idx})">
+        html+=`<div class="apsa-tag ${f.cls}" draggable="true" data-pid="${p.id}" data-cl="${cl}" data-idx="${idx}" title="Glisse sur un autre sport pour les intervertir" onclick="openFiche('${p.id}','${cl}',${idx})">
           <span class="a-icon">${f.icon}</span>
           <div class="a-info">
             <div class="a-label">${item.apsa}</div>
@@ -1991,11 +1994,11 @@ const OBJ_PEDA={
 "Football":{"6e":"Conduire, passer et tirer en jeu simple, en équipe.","5e":"Conserver le ballon par des passes et progresser vers le but.","4e":"Utiliser l'espace de jeu pour créer des occasions de but.","3e":"Créer des déséquilibres (largeur, appels en profondeur), arbitrer et analyser un match."},
 "Rugby à 7":{"6e":"Avancer en passant en arrière et soutenir le porteur.","5e":"Avancer en passant en arrière et respecter la règle du toucher.","4e":"Créer des surnombres pour aplatir, défendre en ligne et arbitrer.","3e":"Créer et exploiter le surnombre, défendre en ligne, analyser le jeu de son équipe."},
 "Ultimate":{"6e":"Lancer et recevoir le disque avec précision, sans courir avec lui.","5e":"Lancer et recevoir à 10 m, auto-arbitrer avec l'aide de l'enseignant.","4e":"Construire une attaque collective et appliquer l'esprit du jeu avec exigence.","3e":"Construire une attaque collective, auto-arbitrer seul et observer l'esprit de jeu de l'adversaire."},
-"Ballon prisonnier":{"6e":"Lancer avec précision, esquiver et libérer ses partenaires.","5e":"Non évalué cette année (joué en 2e partie de cycle).","4e":"Éliminer en construisant une stratégie collective d'attaque et de défense.","3e":"Éliminer en tenant un rôle défini dans la stratégie d'équipe, et arbitrer."},
+"Ballon prisonnier":{"6e":"Lancer avec précision, esquiver et libérer ses partenaires.","5e":"Éliminer en passant à un partenaire mieux placé et se placer pour libérer ses partenaires.","4e":"Éliminer en construisant une stratégie collective d'attaque et de défense.","3e":"Éliminer en tenant un rôle défini dans la stratégie d'équipe, et arbitrer."},
 "Badminton":{"6e":"Mettre le volant en jeu, maintenir l'échange et compter les points.","5e":"Renvoyer loin ou court pour déplacer l'adversaire, servir court et long.","4e":"Varier les trajectoires, se replacer au centre et arbitrer.","3e":"Construire le point (smash, amorti), arbitrer et conseiller un joueur."},
 "Tennis de table":{"6e":"Mettre la balle en jeu, maintenir des échanges réguliers et compter les points.","5e":"Maintenir l'échange en coup droit et revers, et commencer à diriger la balle.","4e":"Construire l'échange par la régularité et la variation, et gérer le score.","3e":"Construire le point (placement, effet, accélération) et conseiller un joueur."},
 "Acrosport":{"6e":"Créer des figures à 3 en sécurité et tenir les rôles porteur, voltigeur, pareur.","5e":"Réaliser un enchaînement de 4 figures en sécurité devant un jury d'élèves.","4e":"Composer un enchaînement de 5 figures synchronisé au compte, et juger un groupe.","3e":"Créer une composition artistique, se filmer, et la faire évoluer."},
-"Renfo musculaire":{"6e":"Réaliser 4 exercices au poids du corps avec une bonne posture, et connaître les muscles sollicités.","5e":"Réaliser un circuit de 6 exercices avec la bonne technique et mesurer ses progrès.","4e":"Réaliser un circuit de 8 exercices en suivant la fiche de son groupe.","3e":"Réaliser et ajuster le programme de sa fiche, avec la bonne technique, en mesurant ses progrès."},
+"Renfo musculaire":{"3e":"Réaliser et ajuster le programme de sa fiche, avec la bonne technique, en mesurant ses progrès."},
 "Course d'orientation":{"6e":"Lire une carte simplifiée et trouver des balises en binôme, dans une zone connue.","5e":"Orienter sa carte et trouver des balises dans un espace délimité, en respectant l'heure de retour.","4e":"Planifier son parcours et décider seul, en gérant sa sécurité.","3e":"Planifier un itinéraire, le réaliser seul dans un milieu moins connu, et analyser ses erreurs."},
 "Lutte":{"6e":"S'engager en sécurité, déséquilibrer son adversaire et le mettre au sol.","5e":"Déséquilibrer et amener au sol en sécurité, et arbitrer un combat simple.","4e":"Déséquilibrer, amener au sol et contrôler l'adversaire, et arbitrer.","3e":"Enchaîner déséquilibre, projection et contrôle au bon moment, et conseiller un lutteur."}
 };
@@ -2011,6 +2014,44 @@ document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('tex
 let _agRaf=0;
 new MutationObserver(()=>{cancelAnimationFrame(_agRaf);_agRaf=requestAnimationFrame(autoGrowTous);}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',autoGrowTous);
+
+// ═══ Intervertir des sports (glisser-déposer, PC) ═══
+// Chaque créneau garde sa durée : le sport déplacé prend les semaines du cycle où il arrive,
+// donc dates, heures et nombre de séances se recalculent tout seuls.
+function deplacerSport(src,dst){
+  const pl=planning();
+  const A=(pl[src.pid]||{})[src.cl]; if(!A||!A[src.idx])return;
+  const a=A[src.idx];
+  const garde=(it,cl)=>!it.objectif||it.objectif===objDefaut(it.apsa,cl);
+  const champs=['apsa','famille','ca','note','objectif'];
+  if(dst.idx!==undefined&&dst.idx!==null){
+    const B=(pl[dst.pid]||{})[dst.cl]; if(!B||!B[dst.idx]||B[dst.idx]===a)return;
+    const b=B[dst.idx];
+    const aDef=garde(a,src.cl), bDef=garde(b,dst.cl);
+    champs.forEach(k=>{const t=a[k];a[k]=b[k];b[k]=t;});
+    if(aDef) b.objectif=objDefaut(b.apsa,dst.cl);   // a est maintenant ce que b était
+    if(bDef) a.objectif=objDefaut(a.apsa,src.cl);
+  }else{
+    if(src.pid===dst.pid&&src.cl===dst.cl)return;
+    if(!pl[dst.pid])pl[dst.pid]={}; if(!pl[dst.pid][dst.cl])pl[dst.pid][dst.cl]=[];
+    const per=(periodes()||[]).find(x=>x.id===dst.pid)||{};
+    const aDef=garde(a,src.cl);
+    A.splice(src.idx,1);
+    if(!pl[dst.pid][dst.cl].length&&per.semaines) a.semaines=per.semaines;
+    if(aDef) a.objectif=objDefaut(a.apsa,dst.cl);
+    pl[dst.pid][dst.cl].push(a);
+  }
+  renderAll();saveAll();showToast('🔄 Sports intervertis : dates et séances recalculées');
+}
+(function(){
+  let src=null;
+  const g=()=>document.getElementById('gridBody');
+  document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.apsa-tag[data-pid]');if(!t)return;src={pid:t.dataset.pid,cl:t.dataset.cl,idx:+t.dataset.idx};t.classList.add('dnd-src');try{e.dataTransfer.setData('text/plain','sport');e.dataTransfer.effectAllowed='move';}catch(_){}});
+  document.addEventListener('dragend',()=>{src=null;document.querySelectorAll('.dnd-src,.dnd-over').forEach(x=>x.classList.remove('dnd-src','dnd-over'));});
+  document.addEventListener('dragover',e=>{if(!src)return;const t=e.target.closest&&(e.target.closest('.apsa-tag[data-pid]')||e.target.closest('.cl-cell[data-pid]'));if(!t)return;e.preventDefault();document.querySelectorAll('.dnd-over').forEach(x=>x.classList.remove('dnd-over'));t.classList.add('dnd-over');});
+  document.addEventListener('drop',e=>{if(!src)return;const tag=e.target.closest&&e.target.closest('.apsa-tag[data-pid]');const cell=e.target.closest&&e.target.closest('.cl-cell[data-pid]');if(!tag&&!cell)return;e.preventDefault();const s0=src;src=null;
+    deplacerSport(s0,tag?{pid:tag.dataset.pid,cl:tag.dataset.cl,idx:+tag.dataset.idx}:{pid:cell.dataset.pid,cl:cell.dataset.cl});});
+})();
 // ═══ FICHE APSA ═══
 function openFiche(pid,cl,idx){
   ficheTarget={pid,cl,idx};
@@ -2987,6 +3028,7 @@ function docAppImprimer(){
 
 // ═══ DOCUMENTS INTERACTIFS : programmation cliquable + fiche de suivi (course longue) ═══
 const DOCS_SPECIAUX=[
+  {id:'objectifs-peda', icone:'🎯', titre:'Objectifs pédagogiques · chaque APSA × 6e, 5e, 4e, 3e (PDF)', etat:'PDF · 15 APSA · repris dans la fiche de chaque APSA du planning', fichier:'docs-files/Objectifs-pedagogiques.pdf'},
   {id:'renfo-word', icone:'💪', titre:'Fiche de suivi · renforcement 3e (PDF)', etat:'PDF · 2 élèves · 10 exercices · barème au dos', fichier:'docs-files/Fiche-suivi-renforcement-3e.pdf'},
   {id:'co-meons-cachee', icone:'🧭', titre:'Carte orientation · Méons · balises sans numéros (élèves)', etat:'PDF A4 · cercles seuls : l\'élève écrit le numéro trouvé', fichier:'docs-files/Carte-Meons-balises-cachees.pdf'},
   {id:'co-cartons', icone:'🎫', titre:'Cartons de poinçonnage · course d\'orientation', etat:'10 cartons par page · choisis le nombre de cases'},
@@ -4609,8 +4651,21 @@ function printSeanceFiche(){
 }
 
 // ═══ INIT ═══
+// Une seule fois par année : met à jour tous les objectifs pédagogiques du planning avec le tableau validé.
+function migrerObjectifs(){
+  try{
+    const k='objectifs-peda-v1-'+currentYear;
+    if(localStorage.getItem(k))return;
+    const pl=planning(); if(!pl)return;
+    let n=0;
+    Object.values(pl).forEach(par=>Object.entries(par||{}).forEach(([cl,items])=>(items||[]).forEach(it=>{const d=objDefaut(it.apsa,cl);if(d&&it.objectif!==d){it.objectif=d;n++;}})));
+    localStorage.setItem(k,'1');
+    if(n)saveAll();
+  }catch(e){console.warn('migration objectifs',e);}
+}
 function initApp(){
   loadSaved();
+  migrerObjectifs();
   seedEleves5e();
   seedGenres();
   renderContraintes();
