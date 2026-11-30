@@ -194,3 +194,16 @@ describe("Variété des appréciations positives", () => {
     await p.close();
   });
 });
+
+describe("Bilan nuancé avec bonne moyenne", () => {
+  it("points à travailler cochés : pas de conclusion « exemplaire » même avec 16", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    const r = await p.evaluate(() => {
+      tone = "encourageant"; document.getElementById("trim_sel").value = "T1"; document.getElementById("moyenne").value = "16";
+      const o = []; for (let i = 0; i < 40; i++) { sel = { invest_n: "neg", effort_n: "neg", applique: "pos" }; o.push(genPhrase(Object.keys(sel), false, "Kaïs", "Kaïs", "EPS", i)); }
+      return o;
+    });
+    r.forEach((t) => assert.ok(!/exemplaire|pleinement|remarquable|brillant|veiller à ce que/.test(t), t));
+    await p.close();
+  });
+});

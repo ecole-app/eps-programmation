@@ -426,11 +426,18 @@ function getConclu(isGood,ri,tonOverride){
 
   // Utiliser les conclusions selon le ton si pas neutre
   if(t_used !== "encourageant" || true) {
-    var isGoodResult = v===null ? isGood : v>=12;
+    if(!isGood && v!==null && v>=12 && t_used!=="ferme"){
+      var MIX={T1:["Les capacités sont là, mais l'engagement doit être plus régulier.","Un trimestre en demi-teinte : il faut s'investir sur tous les cycles.","Le niveau est là, l'investissement doit suivre sur chaque activité.","Des résultats inégaux d'un cycle à l'autre : plus de régularité est attendue."],
+        T2:["Les capacités sont là, mais l'engagement reste trop irrégulier.","Un trimestre en demi-teinte : il faut s'investir sur tous les cycles.","Des résultats inégaux d'un cycle à l'autre : plus de régularité est attendue au T3.","Le niveau est là, l'investissement doit suivre sur chaque activité."],
+        T3:["Des capacités réelles, mais un engagement trop irrégulier cette année.","Une année en demi-teinte : l'investissement devra être constant l'an prochain.","Des résultats inégaux d'un cycle à l'autre : plus de régularité sera attendue.","Le niveau est là, il faudra s'investir sur chaque activité l'an prochain."],
+        "":["Les capacités sont là, mais l'engagement doit être plus régulier.","Un trimestre en demi-teinte : il faut s'investir sur tous les cycles.","Des résultats inégaux d'un cycle à l'autre : plus de régularité est attendue.","Le niveau est là, l'investissement doit suivre sur chaque activité."]};
+      var mx=MIX[tr]||MIX[""]; return mx[ri%mx.length];
+    }
+    var isGoodResult = v===null ? isGood : (isGood && v>=12);
     var toneData = TONE_CONCLU[t_used];
     if(toneData) {
       var toneArr = isGoodResult ? (toneData.bon[tr]||toneData.bon[""]) : (toneData.mauvais[tr]||toneData.mauvais[""]);
-      var parNote = v!==null && v>=14 && t_used!=="ferme";
+      var parNote = isGood && v!==null && v>=14 && t_used!=="ferme";
       if(toneData && toneArr && !parNote) return toneArr[ri % toneArr.length];
     }
   }
@@ -557,12 +564,16 @@ function genPhrase(keys,f,Il,il,mat,ri){
   var SP=[function(){return "Élève "+jA(adjs)+(noms.length?". "+Il+" se distingue par "+jN(noms):"")+".";},function(){return Il+" se montre "+(adjs.length?jA(adjs)+". On note":"On note")+" "+(noms.length?jN(noms):jA(adjs))+".";},function(){return accroche()+il+(adjs.length?" est "+jA(adjs):"")+(noms.length?" et se distingue par "+jN(noms):"")+".";},function(){return Il+" se distingue par "+(noms.length?jN(noms):jA(adjs))+".";},function(){return "On retiendra "+(noms.length?jN(noms):jA(adjs)+" et un engagement sérieux")+" ce trimestre.";},function(){return Il+" est "+jA(adjs)+" en cours, avec "+jN(noms)+".";},function(){return "Très belle implication : "+il+" est "+jA(adjs)+" et montre "+jN(noms)+".";},function(){return "Élève "+jA(adjs)+", "+il+" s'appuie sur "+jN(noms)+".";},function(){var j=jA(adjs);return j.charAt(0).toUpperCase()+j.slice(1)+", "+il+" allie "+jN(noms)+".";},function(){return "Un trimestre réussi : "+il+" se montre "+jA(adjs)+", avec "+jN(noms)+".";},function(){return "Quel plaisir d'avoir "+il+" en cours : "+jA(adjs)+", avec "+jN(noms)+".";},function(){return Il+" se montre "+jA(adjs)+" et se distingue par "+jN(noms)+".";}];
   var SPA=[function(){return "Élève "+jA(adjs)+".";},function(){return Il+" se montre "+jA(adjs)+" en cours.";},function(){return accroche()+il+" est "+jA(adjs)+".";},function(){return Il+" est "+jA(adjs)+" à chaque séance.";},function(){return "Élève "+jA(adjs)+", "+il+" s'implique pleinement.";},function(){return "Très bon état d'esprit : "+il+" est "+jA(adjs)+".";},function(){return Il+" reste "+jA(adjs)+" tout au long des séances.";},function(){return "Un trimestre réussi : "+il+" se montre "+jA(adjs)+".";}];
   var SPN=[function(){return Il+" fait preuve de "+jN(noms)+".";},function(){return "On retiendra "+jN(noms)+" ce trimestre.";},function(){return Il+" se distingue par "+jN(noms)+".";},function(){return "Bon travail : "+il+" témoigne de "+jN(noms)+".";},function(){return Il+" s'appuie sur "+jN(noms)+".";},function(){return "Très bon trimestre, marqué par "+jN(noms)+".";},function(){return Il+" montre "+jN(noms)+" à chaque séance.";},function(){return "À souligner : "+jN(noms)+".";}];
-  function bPos(){if(adjs.length&&noms.length)return fx(SP[rA%SP.length]());if(adjs.length)return SPA[rA%SPA.length]();if(noms.length)return fx(SPN[rA%SPN.length]());return Il+" participe aux activités.";}
+  // Bilan nuancé (points à travailler cochés) : tournures neutres, jamais « pleinement », « exemplaire »…
+  var NSA=[function(){return "Élève "+jA(adjs)+".";},function(){return Il+" se montre "+jA(adjs)+" en cours.";},function(){return Il+" sait se montrer "+jA(adjs)+".";},function(){return Il+" peut être "+jA(adjs)+".";}];
+  var NSN=[function(){return Il+" montre "+jN(noms)+".";},function(){return "On note "+jN(noms)+".";},function(){return Il+" a fait preuve de "+jN(noms)+" sur certaines séances.";}];
+  var NSP=[function(){return "Élève "+jA(adjs)+", "+il+" montre "+jN(noms)+".";},function(){return Il+" sait se montrer "+jA(adjs)+", avec "+jN(noms)+".";},function(){return Il+" se montre "+jA(adjs)+" et on note "+jN(noms)+".";}];
+  function bPos(){if(hasNeg){if(adjs.length&&noms.length)return fx(NSP[rA%NSP.length]());if(adjs.length)return NSA[rA%NSA.length]();if(noms.length)return fx(NSN[rA%NSN.length]());}if(adjs.length&&noms.length)return fx(SP[rA%SP.length]());if(adjs.length)return SPA[rA%SPA.length]();if(noms.length)return fx(SPN[rA%SPN.length]());return Il+" participe aux activités.";}
   function bNeg(){var ph=neg.map(function(k){return getNegP(k,ri);});if(compNeg)ph.push("le comportement en cours est à améliorer");if(!ph.length)return"des progrès sont attendus";if(ph.length===1)return ph[0];return ph.slice(0,-1).join(", ")+" et "+ph[ph.length-1];}
   var tr=getTrim();
   var introNeg={T1:["En ce début d'année, ","Dès ce premier trimestre, ","Pour ce premier trimestre, ","En début d'année, ","À ce stade de l'année, ","Ce premier trimestre montre que "],T2:["À mi-parcours, ","En ce deuxième trimestre, ","Pour ce milieu d'année, ","À mi-année, ","Au cœur de cette année, ","Ce deuxième trimestre montre que "],T3:["En fin d'année, ","Pour ce bilan final, ","À l'issue de cette année, ","En ce troisième trimestre, ","Pour clôturer l'année, ","Ce troisième trimestre montre que "],"":["Ce trimestre, ","Sur ce trimestre, ","Pour cette période, ","Au cours de ce trimestre, ","À ce stade, ","Ce trimestre montre que "]};
   var introArr=introNeg[tr]||introNeg[""];
-  var liai=["Cependant, ","Toutefois, ","Il est à noter que ","Un point de vigilance : ","Néanmoins, ","Il faudra veiller à ce que "];
+  var liai=["Cependant, ","Toutefois, ","Il est à noter que ","Un point de vigilance : ","Néanmoins, ","En revanche, "];
   var rA=tirage("o",ri),conclu=getConclu(hasPos&&!hasNeg,tirage("c",ri),tone);
   var p="";
   if(hasPos&&hasNeg){p=bPos()+" "+liai[ri%liai.length]+bNeg()+". "+conclu;if(hasProg&&prog.indexOf("potentiel")<0)p+=" "+Il+" affiche par ailleurs "+jN(progNoms)+".";}
