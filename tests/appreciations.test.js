@@ -131,3 +131,22 @@ describe("Trimestre automatique d'après les sports cochés", () => {
     await p.close();
   });
 });
+
+describe("Flèches de changement d'élève (Générer)", () => {
+  it("suivant / précédent font défiler les prénoms de la classe en boucle", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    await p.selectOption("#classe", "5e");
+    const noms = (await p.$$eval("#prenom-select option", (o) => o.map((x) => x.value))).filter((v) => v && v !== "__autre__");
+    assert.ok(noms.length >= 2);
+    assert.equal(await p.isVisible("#prenom-nav"), true);
+    await p.click("#prenom-nav .eleve-pas >> nth=1");
+    assert.equal(await p.inputValue("#prenom"), noms[0]);
+    await p.click("#prenom-nav .eleve-pas >> nth=1");
+    assert.equal(await p.inputValue("#prenom"), noms[1]);
+    await p.click("#prenom-nav .eleve-pas >> nth=0");
+    await p.click("#prenom-nav .eleve-pas >> nth=0");
+    assert.equal(await p.inputValue("#prenom"), noms[noms.length - 1]);
+    assert.deepEqual(p.erreurs, []);
+    await p.close();
+  });
+});

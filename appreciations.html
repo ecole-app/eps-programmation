@@ -27,6 +27,12 @@ body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--t);font-s
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
 label{font-size:13px;color:var(--m);display:block;margin-bottom:4px}
+.eleve-nav{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
+.eleve-nav select{flex:1;min-width:0;width:auto}
+.eleve-pas{flex:0 0 46px;width:46px;border:none;border-radius:10px;background:#e0efec;color:var(--v);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .13s,transform .1s}
+.eleve-pas:hover,.eleve-pas:active{background:var(--v);color:#fff}
+.eleve-pas:active{transform:scale(.94)}
+.eleve-pas svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 input,select,textarea{width:100%;font-size:14px;padding:8px 10px;border:1.5px solid var(--b);border-radius:8px;background:var(--w);color:var(--t);font-family:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--v)}
 textarea{resize:vertical;min-height:70px;line-height:1.5}
@@ -92,7 +98,7 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
 <!-- ═══ GÉNÉRER ═══ -->
 <div id="gen" class="sec on"><div class="card">
   <div class="g2">
-    <div><label>Prénom</label><select id="prenom-select" onchange="choisirEleve(this.value)" style="display:none;margin-bottom:6px"></select><input type="text" id="prenom" placeholder="Ex: Lucas" list="prenoms-list" autocomplete="off" oninput="onPrenomChoisi()" onchange="onPrenomChoisi()"><datalist id="prenoms-list"></datalist></div>
+    <div><label>Prénom</label><div class="eleve-nav" id="prenom-nav" style="display:none"><button type="button" class="eleve-pas" onclick="elevePas(-1)" aria-label="Élève précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><select id="prenom-select" onchange="choisirEleve(this.value)"></select><button type="button" class="eleve-pas" onclick="elevePas(1)" aria-label="Élève suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><input type="text" id="prenom" placeholder="Ex: Lucas" list="prenoms-list" autocomplete="off" oninput="onPrenomChoisi()" onchange="onPrenomChoisi()"><datalist id="prenoms-list"></datalist></div>
     <div><label>Classe</label><select id="classe" onchange="onClasse()"><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select></div>
   </div>
   <div class="g2">
@@ -291,6 +297,7 @@ function rafraichirEleves(){
   var L=elevesDeClasse(document.getElementById("classe").value);
   if(L.indexOf(v)>=0){s.value=v;i.value=v;}else if(L.length){s.value="__autre__";i.style.display="";i.value=v;}else{i.value=v;}
 }
+function elevePas(d){var s=document.getElementById("prenom-select");if(!s)return;var L=[].slice.call(s.options).map(function(o){return o.value;}).filter(function(v){return v&&v!=="__autre__";});if(!L.length)return;var i=L.indexOf(s.value);var n=i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length;s.value=L[n];choisirEleve(L[n]);}
 function choisirEleve(n){if(!n)return;if(n==="__autre__"){var i=document.getElementById("prenom");i.style.display="";i.value="";i.focus();return;}document.getElementById("prenom").value=n;onPrenomChoisi();}
 function onPrenomChoisi(){
   var g=genreDe(document.getElementById("classe").value,document.getElementById("prenom").value.trim());
@@ -466,7 +473,7 @@ function majPrenoms(){
   if(sel){var L=elevesDeClasse(cl);
     sel.innerHTML='<option value="">👥 Choisir un élève de la classe…</option>'+L.map(function(n){return '<option value="'+String(n).replace(/"/g,"&quot;")+'">'+n+'</option>';}).join("");
     if(L.length)sel.innerHTML+='<option value="__autre__">✏️ Autre prénom…</option>';
-    sel.style.display=L.length?"":"none";sel.value="";
+    var nav=document.getElementById("prenom-nav");if(nav)nav.style.display=L.length?"":"none";sel.value="";
     var inp=document.getElementById("prenom");if(inp){inp.style.display=L.length?"none":"";inp.value="";}}
   dl.innerHTML=elevesDeClasse(cl).map(function(n){return '<option value="'+String(n).replace(/"/g,"&quot;")+'">';}).join("");
 }
