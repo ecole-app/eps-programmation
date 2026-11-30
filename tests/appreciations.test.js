@@ -177,3 +177,20 @@ describe("Après enregistrement", () => {
     await p.close();
   });
 });
+
+describe("Variété des appréciations positives", () => {
+  it("beaucoup de phrases différentes, et la note change la conclusion", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    const r = await p.evaluate(() => {
+      document.getElementById("trim_sel").value = "T1";
+      const tirer = (moy, n) => { document.getElementById("moyenne").value = moy; const s = new Set(); for (let i = 0; i < n; i++) { sel = { investi: "pos", applique: "pos", particip: "pos", leader: "pos" }; s.add(genPhrase(Object.keys(sel), true, "Neyla", "Neyla", "EPS", 0)); } return s; };
+      const a = tirer("13", 150), b = tirer("19", 150);
+      const commun = [...a].filter((x) => b.has(x)).length;
+      return { a: a.size, b: b.size, commun, max: Math.max(...[...a, ...b].map((x) => x.length)) };
+    });
+    assert.ok(r.a >= 40 && r.b >= 40, JSON.stringify(r));
+    assert.equal(r.commun, 0);
+    assert.ok(r.max <= 250);
+    await p.close();
+  });
+});
