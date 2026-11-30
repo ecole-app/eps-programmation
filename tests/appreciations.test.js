@@ -223,3 +223,15 @@ describe("Cases « absent(e) sur un cycle » et « une seule note »", () => {
     await p.close();
   });
 });
+
+describe("Mots libres", () => {
+  it("jamais entre parenthèses, intégrés en phrase", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    const r = await p.evaluate(() => ["une seule note", "dys", "blessé au genou", "très à l'aise en défense"].map((fr) => { document.getElementById("free").value = fr; sel = { invest_n: "neg", applique: "pos" }; return genPhrase(Object.keys(sel), false, "Kaïs", "Kaïs", "EPS", 0); }));
+    r.forEach((x) => assert.ok(!/[()]/.test(x), x));
+    assert.match(r[0], /Une seule note ce trimestre/);
+    assert.match(r[1], /profil dys/);
+    assert.match(r[2], /Blessé au genou, il a dû adapter sa pratique/);
+    await p.close();
+  });
+});
