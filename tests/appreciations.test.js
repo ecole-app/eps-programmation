@@ -112,3 +112,22 @@ describe("Génération IA (OpenRouter simulé, jamais appelé pour de vrai)", ()
     assert.ok(r.length <= 255 && r.endsWith("."));
   });
 });
+
+describe("Trimestre automatique d'après les sports cochés", () => {
+  it("prend le trimestre du planning de la classe, le plus tardif si plusieurs sports", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    const r = await p.evaluate(() => {
+      localStorage.setItem("eps-v2", JSON.stringify({ currentYear: "2026-27", plannings: { "2026-27": { P1: { "5e": [{ apsa: "Badminton" }] }, P3: { "5e": [{ apsa: "Demi-fond" }, { apsa: "Course longue durée" }] } } }, periodesData: { "2026-27": [{ id: "P1", trimestre: 1 }, { id: "P3", trimestre: 2 }] } }));
+      document.getElementById("classe").value = "5e";
+      const t = () => document.getElementById("trim_sel").value;
+      tog("sp_badminton", "sport"); const a = t();
+      tog("sp_demifond", "sport"); const b = t();
+      tog("sp_demifond", "sport"); const c = t();
+      tog("sp_badminton", "sport"); tog("sp_course_l", "sport"); const d = t();
+      return [a, b, c, d];
+    });
+    assert.deepEqual(r, ["T1", "T2", "T1", "T2"]);
+    assert.deepEqual(p.erreurs, []);
+    await p.close();
+  });
+});

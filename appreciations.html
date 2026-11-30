@@ -470,7 +470,7 @@ function majPrenoms(){
     var inp=document.getElementById("prenom");if(inp){inp.style.display=L.length?"none":"";inp.value="";}}
   dl.innerHTML=elevesDeClasse(cl).map(function(n){return '<option value="'+String(n).replace(/"/g,"&quot;")+'">';}).join("");
 }
-function onClasse(){majPrenoms();var cl=document.getElementById("classe").value;var liste=cl==="6e"?M6:M5;var s=document.getElementById("matiere");var cur=s.value;s.innerHTML=liste.map(function(m){return "<option"+(m===cur?" selected":"")+">"+m+"</option>";}).join("");onMatiere();}
+function onClasse(){majPrenoms();majTrimSports();var cl=document.getElementById("classe").value;var liste=cl==="6e"?M6:M5;var s=document.getElementById("matiere");var cur=s.value;s.innerHTML=liste.map(function(m){return "<option"+(m===cur?" selected":"")+">"+m+"</option>";}).join("");onMatiere();}
 function onMatiere(){
   var mat=document.getElementById("matiere").value;matCur=mat;
   var data=MAT[mat]||MAT["EPS"];
@@ -495,7 +495,23 @@ function renderAll(){
   var se=document.getElementById("cp-sport");if(se&&data.sports){se.innerHTML="";data.sports.forEach(function(c){var b=document.createElement("button");b.className="chip sport"+(sel[c.k]?" on":"");b.textContent=c.l;b.onclick=(function(k){return function(){tog(k,"sport");};})(c.k);se.appendChild(b);});}
   renderTags();
 }
-function tog(k,cat){if(sel[k])delete sel[k];else sel[k]=cat;renderAll();}
+// Trimestre automatique : d'après le planning de la classe, le trimestre où les sports cochés sont programmés (le plus tardif si plusieurs).
+function trimDesSports(){
+  try{
+    var d=JSON.parse(localStorage.getItem("eps-v2")||"null"); if(!d||!d.currentYear) return "";
+    var y=d.currentYear, pl=(d.plannings||{})[y]||{}, per=(d.periodesData||{})[y]||[];
+    var cl=document.getElementById("classe").value;
+    var norm=function(x){return String(x||"").toLowerCase().replace(/ durée/,"").replace(/^course relais$/,"relais").trim();};
+    var labs=((MAT["EPS"]||{}).sports||[]).filter(function(c){return sel[c.k]==="sport";}).map(function(c){return norm(c.l);});
+    var best=0;
+    per.forEach(function(p){
+      ((pl[p.id]||{})[cl]||[]).forEach(function(it){ if(labs.indexOf(norm(it.apsa))>=0 && p.trimestre>best) best=p.trimestre; });
+    });
+    return best?"T"+best:"";
+  }catch(e){return "";}
+}
+function majTrimSports(){var t=trimDesSports(); if(t){document.getElementById("trim_sel").value=t; if(typeof onMoy==="function") onMoy();}}
+function tog(k,cat){if(sel[k])delete sel[k];else sel[k]=cat;if(cat==="sport")majTrimSports();renderAll();}
 function renderTags(){
   var keys=Object.keys(sel);var fv=document.getElementById("free").value;var ft=fv?fv.split(",").map(function(s){return s.trim();}).filter(Boolean):[];var all=keys.concat(ft);var el=document.getElementById("stags");
   if(!all.length){el.innerHTML='<span style="font-size:12px;color:#aaa;font-style:italic">Aucun</span>';return;}
