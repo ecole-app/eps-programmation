@@ -577,7 +577,24 @@ function genPhrase(keys,f,Il,il,mat,ri){
   tl.sports.forEach(function(x){if(sL.map(function(y){return y.toLowerCase();}).indexOf(x.toLowerCase())<0)sL.push(x);});
   if(sL.length){var sS=sL.length===1?sL[0]:sL.slice(0,-1).join(", ")+" et "+sL[sL.length-1];p=p.replace(/\.$/,"")+", notamment en "+sS.replace(/^([A-ZÉ])(?=[a-zé])/,function(c){return c.toLowerCase();})+".";}
   if(ftA.length){var profils=["ulis","segpa","dys","tdah","fragile","blessé","handicap","asthme","dispensé","inclusion","allophone"];var isPr=ftA.some(function(m){return profils.some(function(pr){return m.toLowerCase().indexOf(pr)>=0;});});var ctx=ftA.join(", ");if(isPr)p=p.replace(/\.$/,"")+" (profil "+ctx+" pris en compte).";else p=p.replace(/\.$/,"")+" ("+ctx+").";}
-  if(p.length>200)p=p.substring(0,197)+"...";
+  return condenser(p,conclu);
+}
+// Reste sous la limite (255 caractères Pronote, on vise 250) sans jamais couper en plein mot :
+// d'abord on réduit la conclusion, puis on retire des phrases, enfin on coupe à une virgule.
+var MAX_APPR=250;
+function condenser(p,conclu){
+  if(p.length<=MAX_APPR)return p;
+  if(conclu&&p.indexOf(conclu)>=0){
+    var court=conclu.split(/(?<=[.!?])\s+/)[0];
+    p=p.replace(conclu,court.length<=28?court:"").replace(/\s+/g," ").trim();
+  }
+  var ph=p.split(/(?<=[.!?])\s+/);
+  while(ph.length>1&&ph.join(" ").length>MAX_APPR)ph.pop();
+  p=ph.join(" ");
+  if(p.length>MAX_APPR){
+    var cut=p.substring(0,MAX_APPR-1),i=Math.max(cut.lastIndexOf(", "),cut.lastIndexOf(" et "));
+    p=(i>40?cut.substring(0,i):cut.replace(/\s+\S*$/,"")).replace(/[,;:\s]+$/,"")+".";
+  }
   return p;
 }
 
@@ -603,7 +620,10 @@ function enregistrer(){
   d.push({id:Date.now(),prenom:prenomCur||"—",classe:classeCur,matiere:matCur,genre:genre,phrase:phrase,date:new Date().toLocaleDateString("fr-FR"),tri:tr||trimAuto(),an:annee(),moyenne:v});
   dbS(d);badge();popAn();
   var b=document.getElementById("ok");b.style.display="block";setTimeout(function(){b.style.display="none";},2000);
+  razSaisie();
 }
+// Après enregistrement : cases cochées, mots libres et moyenne repartent à zéro pour l'élève suivant (classe, trimestre et ton restent).
+function razSaisie(){sel={};ri=0;["moyenne","free"].forEach(function(i){var e=document.getElementById(i);if(e)e.value="";});document.getElementById("moy-lbl").textContent="";document.getElementById("prog-lbl").innerHTML="";renderAll();}
 function copierPhrase(){var t=document.getElementById("rt").value;navigator.clipboard.writeText(t).catch(function(){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);});}
 function resetForm(){sel={};ri=0;["prenom","moyenne","free"].forEach(function(i){document.getElementById(i).value="";});document.getElementById("trim_sel").value="";document.getElementById("moy-lbl").textContent="";document.getElementById("prog-lbl").innerHTML="";document.getElementById("rz").style.display="none";phrase="";renderAll();}
 
@@ -731,7 +751,7 @@ function ppGenerer(){
   var p=profileData[Math.floor(Math.random()*profileData.length)];
 
   // Limiter à 200 chars
-  if(p.length>200) p=p.substring(0,197)+"...";
+  p=condenser(p,"");
 
   document.getElementById("pp-rz").style.display="block";
   document.getElementById("pp-rt").value=p;

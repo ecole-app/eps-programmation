@@ -150,3 +150,30 @@ describe("Flèches de changement d'élève (Générer)", () => {
     await p.close();
   });
 });
+
+describe("Appréciations condensées", () => {
+  it("jamais plus de 250 caractères et jamais coupées avec « ... »", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    const r = await p.evaluate(() => {
+      const cas = [{ investi: "pos", applique: "pos", particip: "pos", niveau_tech: "pos", acquis: "prog", attitude: "pos", leader: "pos" }, { investi: "pos", serieux: "pos", bavard_e: "neg", oublis: "neg" }, { bavard_e: "neg", perturb: "neg" }];
+      const out = [];
+      cas.forEach((k) => { sel = k; for (let ri = 0; ri < 6; ri++) out.push(genPhrase(Object.keys(sel), false, "Zitouni", "Zitouni", "EPS", ri)); });
+      return out;
+    });
+    r.forEach((t) => { assert.ok(t.length <= 250, t.length + " : " + t); assert.ok(!/\.\.\./.test(t), t); });
+    await p.close();
+  });
+});
+
+describe("Après enregistrement", () => {
+  it("les cases cochées repartent à zéro", async () => {
+    const p = await env.page("appreciations.html", { stockage: STOCK });
+    await p.selectOption("#classe", "5e");
+    await p.selectOption("#prenom-select", "Rayane");
+    await p.evaluate(() => { sel.investi = "pos"; sel.serieux = "pos"; document.getElementById("moyenne").value = "14"; generer(); enregistrer(); });
+    const r = await p.evaluate(() => ({ n: Object.keys(sel).length, moy: document.getElementById("moyenne").value, on: document.querySelectorAll(".chip.on").length }));
+    assert.deepEqual(r, { n: 0, moy: "", on: 0 });
+    assert.deepEqual(p.erreurs, []);
+    await p.close();
+  });
+});
