@@ -217,7 +217,7 @@ describe("Cases « absent(e) sur un cycle » et « une seule note »", () => {
       sel = { une_note: "neg" }; const b = genPhrase(Object.keys(sel), false, "Kaïs", "Kaïs", "EPS", 0);
       return [a, b];
     });
-    assert.match(r[0], /Absente sur (un|l'un des) cycles?, Neyla n'a pas pu être évaluée/);
+    assert.match(r[0], /Absente sur (un|l'un des) cycles?, (elle|Neyla) n'a pas pu être évaluée/);
     assert.match(r[1], /Une seule note ce trimestre/);
     r.forEach((t) => { assert.ok(t.length <= 250); assert.ok(!/\(/.test(t), t); });
     await p.close();
@@ -233,5 +233,37 @@ describe("Mots libres", () => {
     assert.match(r[1], /profil dys/);
     assert.match(r[2], /Blessé au genou, il a dû adapter sa pratique/);
     await p.close();
+  });
+});
+
+describe("Propositions d'après les notes des barèmes", () => {
+  const sto = {
+    "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] }, P2: { "5e": [{ apsa: "Demi-fond" }, { apsa: "Basket-ball" }] }, P3: { "5e": [{ apsa: "Badminton" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }, { id: "P2", trimestre: 1 }, { id: "P3", trimestre: 2 }] } },
+    ["eleves-" + ANNEE]: { "5e": ["Zitouni", "Kaïs", "Hanae"] }, ["genres-" + ANNEE]: { "5e": { Zitouni: "M", Kaïs: "M", Hanae: "F" } },
+    ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 15.5, max: 20 }, { prenom: "Kaïs", total: 6, max: 20 }] }, "demi-fond": { "5e": [{ prenom: "Zitouni", total: 17, max: 20 }, { prenom: "Kaïs", total: 9, max: 20 }] }, basket: { "5e": [{ prenom: "Zitouni", statut: "abs", scores: {} }] }, badminton: { "5e": [{ prenom: "Zitouni", total: 2, max: 20 }] } }
+  };
+  it("moyenne des sports du trimestre, liste de la classe, proposer pour tous puis enregistrer", async () => {
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    const lignes = await p.$$eval(".cl-row .cl-h", (e) => e.map((x) => x.textContent));
+    assert.match(lignes[0], /Zitouni16\.5\/20 · absent/); // badminton (T2) ignoré
+    assert.match(lignes[1], /Kaïs7\.5\/20/);
+    assert.match(lignes[2], /aucune note/);
+    await p.evaluate(() => { window.alert = () => {}; proposerTous(); });
+    const t0 = await p.inputValue("#cl-t0"), t1 = await p.inputValue("#cl-t1");
+    assert.match(t0, /investi/); assert.match(t0, /Absent sur (un|l'un des) cycles?/); assert.ok(t0.length <= 255);
+    assert.doesNotMatch(t1, /investi et/); assert.equal(await p.inputValue("#cl-t2"), "");
+    assert.equal(await p.evaluate(() => DB().length), 0); // rien d'enregistré sans clic
+    await p.evaluate(() => enregistrerUn(0));
+    const db = await p.evaluate(() => DB());
+    assert.equal(db.length, 1); assert.equal(db[0].prenom, "Zitouni"); assert.equal(db[0].moyenne, 16.5); assert.equal(db[0].tri, "T1");
+    assert.match(await p.textContent(".cl-row"), /enregistrée/);
+  });
+  it("choisir un élève remplit sa moyenne et ses cases", async () => {
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.evaluate(() => { document.getElementById("prenom").value = "Kaïs"; onPrenomChoisi(); });
+    assert.equal(await p.inputValue("#moyenne"), "7.5");
+    assert.equal(await p.evaluate(() => sel.invest_n), "neg");
   });
 });

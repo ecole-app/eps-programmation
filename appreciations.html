@@ -40,6 +40,12 @@ textarea{resize:vertical;min-height:70px;line-height:1.5}
 .grb{padding:7px 14px;border-radius:99px;border:1.5px solid var(--b);background:var(--w);font-size:13px;cursor:pointer;color:var(--m)}
 .grb.on{background:var(--v);color:#fff;border-color:var(--v);font-weight:600}
 .brow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cl-row{border-top:1px solid var(--b);padding:10px 0}
+.cl-row .cl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.cl-row .cl-n{font-size:12px;color:var(--m)}
+.cl-row textarea{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--b);border-radius:8px;padding:8px;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical}
+.cl-row .cl-c{font-size:11px;color:var(--m)}
+.cl-row.fait textarea{background:#f3faf8}
 button.a{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--b);background:var(--w);font-size:13px;cursor:pointer;color:var(--t)}
 button.a:hover{background:#f0f7f6}
 button.a.p{background:var(--o);border-color:var(--o);color:#fff;font-weight:600}
@@ -112,7 +118,7 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
       <span class="ml" id="moy-lbl"></span>
       <span class="ml" id="prog-lbl" style="font-weight:600"></span>
     </div>
-    <div><label>Trimestre</label><select id="trim_sel" onchange="onMoy()">
+    <div><label>Trimestre</label><select id="trim_sel" onchange="onMoy();renderClasse()">
       <option value="">Non précisé</option>
       <option value="T1">T1 — Début d'année</option>
       <option value="T2">T2 — Milieu d'année</option>
@@ -156,7 +162,15 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
     </div>
     <div class="ok" id="ok">✓ Enregistré !</div>
   </div>
-</div></div>
+</div>
+<div class="card" id="cl-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <div><b id="cl-titre">Toute la classe</b><div class="cl-n" id="cl-sous" style="font-size:12px;color:var(--m)"></div></div>
+    <button class="a p" id="cl-tous" onclick="proposerTous()">⚡ Proposer pour tous</button>
+  </div>
+  <div id="cl-liste"></div>
+</div>
+</div>
 
 <!-- ═══ PROF PRINCIPAL ═══ -->
 <div id="pp" class="sec"><div class="card">
@@ -255,7 +269,7 @@ var GEN=[{k:"curieux",l:"curiosité"},{k:"rigoureux",l:"rigueur"},{k:"oral_g",l:
 var COMP=[{k:"attitude",l:"attitude positive"},{k:"respect_c",l:"respectueux/euse"},{k:"agreable",l:"agréable en cours"},{k:"compneg",l:"comportement à améliorer"},{k:"ponctuel",l:"ponctuel(le)"},{k:"assidu_c",l:"assidu(e)"},{k:"absences",l:"absences fréquentes"},{k:"retards",l:"retards à corriger"},{k:"tenue_ok",l:"tenue correcte"},{k:"tenue_nok",l:"tenue inadaptée"}];
 var PROG=[{k:"prog",l:"en progrès"},{k:"progression",l:"progression constante"},{k:"potentiel",l:"potentiel à exploiter"},{k:"encour",l:"résultats encourageants"},{k:"hausse",l:"trimestre en hausse"},{k:"acquis",l:"acquis solides"}];
 var MAT={
-  "EPS":{pos:[{k:"investi",l:"investi(e)"},{k:"serieux",l:"sérieux/euse"},{k:"applique",l:"appliqué(e)"},{k:"particip",l:"participation active"},{k:"equipe",l:"esprit d'équipe"},{k:"fairplay",l:"fair-play"},{k:"ecoute_e",l:"écoute des consignes"},{k:"leader",l:"leadership"},{k:"technique",l:"bon niveau technique"},{k:"auto_e",l:"autonomie"},{k:"tactique",l:"sens tactique"},{k:"arbitre",l:"rôle d'arbitre"},{k:"endurance",l:"endurance"},{k:"vitesse",l:"vitesse"},{k:"coordination",l:"coordination"},{k:"equilibre",l:"équilibre"},{k:"souplesse",l:"souplesse"}],neg:[{k:"invest_n",l:"manque d'investissement"},{k:"bavard_e",l:"bavardage"},{k:"concentr_e",l:"manque de concentration"},{k:"diff_tech",l:"difficultés techniques"},{k:"retrait_e",l:"en retrait"},{k:"irreg_e",l:"irrégulier(e)"},{k:"effort_n",l:"efforts insuffisants"},{k:"absent_cycle",l:"absent(e) sur un cycle"},{k:"une_note",l:"une seule note"},{k:"perturb",l:"comportement perturbateur"},{k:"arbitre_n",l:"arbitrage à améliorer"},{k:"endurance_n",l:"endurance insuffisante"},{k:"secu_e",l:"sécurité à respecter"}],sports:[{k:"sp_relais",l:"Relais"},{k:"sp_course_l",l:"Course longue"},{k:"sp_demifond",l:"Demi-fond"},{k:"sp_sprint",l:"Sprint"},{k:"sp_basket",l:"Basket-ball"},{k:"sp_foot",l:"Football"},{k:"sp_ultimate",l:"Ultimate"},{k:"sp_ballon",l:"Ballon prisonnier"},{k:"sp_rugby",l:"Rugby à 7"},{k:"sp_badminton",l:"Badminton"},{k:"sp_ttable",l:"Tennis de table"},{k:"sp_acro",l:"Acrosport"},{k:"sp_renfo",l:"Renfo musculaire"},{k:"sp_orient",l:"Course d'orientation"},{k:"sp_lutte",l:"Lutte"}]},
+  "EPS":{pos:[{k:"investi",l:"investi(e)"},{k:"serieux",l:"sérieux/euse"},{k:"applique",l:"appliqué(e)"},{k:"particip",l:"participation active"},{k:"equipe",l:"esprit d'équipe"},{k:"fairplay",l:"fair-play"},{k:"ecoute_e",l:"écoute des consignes"},{k:"leader",l:"leadership"},{k:"technique",l:"bon niveau technique"},{k:"auto_e",l:"autonomie"},{k:"tactique",l:"sens tactique"},{k:"arbitre",l:"rôle d'arbitre"},{k:"endurance",l:"endurance"},{k:"vitesse",l:"vitesse"},{k:"coordination",l:"coordination"},{k:"equilibre",l:"équilibre"},{k:"souplesse",l:"souplesse"}],neg:[{k:"invest_n",l:"manque d'investissement"},{k:"bavard_e",l:"bavardage"},{k:"concentr_e",l:"manque de concentration"},{k:"diff_tech",l:"difficultés techniques"},{k:"retrait_e",l:"en retrait"},{k:"irreg_e",l:"irrégulier(e)"},{k:"effort_n",l:"efforts insuffisants"},{k:"absent_cycle",l:"absent(e) sur un cycle"},{k:"une_note",l:"une seule note"},{k:"perturb",l:"comportement perturbateur"},{k:"arbitre_n",l:"arbitrage à améliorer"},{k:"endurance_n",l:"endurance insuffisante"},{k:"secu_e",l:"sécurité à respecter"}],sports:[{k:"sp_relais",l:"Relais"},{k:"sp_course_l",l:"Course longue"},{k:"sp_demifond",l:"Demi-fond"},{k:"sp_sprint",l:"Sprint"},{k:"sp_basket",l:"Basket-ball"},{k:"sp_foot",l:"Football"},{k:"sp_ultimate",l:"Ultimate"},{k:"sp_ballon",l:"Ballon prisonnier"},{k:"sp_rugby",l:"Rugby à 7"},{k:"sp_badminton",l:"Badminton"},{k:"sp_ttable",l:"Tennis de table"},{k:"sp_acro",l:"Acrosport"},{k:"sp_renfo",l:"Renfo musculaire"},{k:"sp_orient",l:"Course d'orientation"},{k:"sp_lutte",l:"Lutte"},{k:"sp_combine",l:"Combiné athlétique"}]},
   "Français":{pos:[{k:"expr_e",l:"expression écrite"},{k:"expr_o",l:"expression orale"},{k:"lecture",l:"lecture"},{k:"ortho",l:"orthographe"},{k:"vocab_f",l:"vocabulaire riche"},{k:"analyse_f",l:"analyse de texte"},{k:"redac_f",l:"rédaction"},{k:"gram_f",l:"grammaire"},{k:"imagin_f",l:"imagination"},{k:"particip_f",l:"participation"},{k:"conjug_f",l:"conjugaison"},{k:"lecture_vx",l:"lecture à voix haute"},{k:"compreh_f",l:"compréhension de texte"},{k:"struct_f",l:"structure des écrits"},{k:"ponct_f",l:"ponctuation"},{k:"argum_f",l:"argumentation"}],neg:[{k:"ortho_n",l:"orthographe"},{k:"expr_n",l:"expression écrite"},{k:"lect_n",l:"lecture"},{k:"gram_n",l:"grammaire"},{k:"particip_fn",l:"participation"},{k:"redac_n",l:"rédaction"},{k:"concentr_f",l:"concentration"},{k:"bavard_f",l:"bavardage"},{k:"conjug_n",l:"conjugaison"},{k:"vocab_fn",l:"vocabulaire pauvre"},{k:"struct_n",l:"structure des écrits"},{k:"ponct_n",l:"ponctuation"}]},
   "Maths":{pos:[{k:"calcul_m",l:"calcul"},{k:"raison_m",l:"raisonnement logique"},{k:"geo_m",l:"géométrie"},{k:"pb_m",l:"résolution de problèmes"},{k:"rigueur_m",l:"rigueur"},{k:"rapid_m",l:"rapidité"},{k:"algebre_m",l:"algèbre"},{k:"method_m",l:"méthodologie"},{k:"particip_m",l:"participation"},{k:"abstr_m",l:"abstraction"},{k:"frac_m",l:"fractions"},{k:"propor_m",l:"proportionnalité"},{k:"constr_m",l:"constructions géométriques"},{k:"calc_ment",l:"calcul mental"}],neg:[{k:"calcul_mn",l:"calcul"},{k:"raison_mn",l:"raisonnement"},{k:"lacunes_m",l:"lacunes de base"},{k:"method_mn",l:"méthode"},{k:"concentr_m",l:"concentration"},{k:"travdom_m",l:"travail à la maison"},{k:"abstr_mn",l:"abstraction"},{k:"particip_mn",l:"participation"},{k:"frac_mn",l:"fractions"},{k:"calc_ment_n",l:"calcul mental"},{k:"erreurs_m",l:"erreurs de calcul fréquentes"}]},
   "Anglais":{pos:[{k:"co_a",l:"compréhension orale"},{k:"eo_a",l:"expression orale"},{k:"ce_a",l:"compréhension écrite"},{k:"ee_a",l:"expression écrite"},{k:"vocab_a",l:"vocabulaire"},{k:"prononc_a",l:"prononciation"},{k:"gram_a",l:"grammaire"},{k:"particip_a",l:"participation"},{k:"aisance_a",l:"aisance à l'oral"},{k:"memo_a",l:"mémorisation"},{k:"interact_a",l:"interaction orale"},{k:"temps_a",l:"temps verbaux"}],neg:[{k:"vocab_an",l:"vocabulaire"},{k:"gram_an",l:"grammaire"},{k:"oral_an",l:"expression orale"},{k:"particip_an",l:"participation"},{k:"prononc_an",l:"prononciation"},{k:"memo_an",l:"mémorisation"},{k:"ecrit_an",l:"expression écrite"},{k:"temps_an",l:"temps verbaux"},{k:"timid_a",l:"timidité à l'oral"}]},
@@ -303,6 +317,7 @@ function choisirEleve(n){if(!n)return;if(n==="__autre__"){var i=document.getElem
 function onPrenomChoisi(){
   var g=genreDe(document.getElementById("classe").value,document.getElementById("prenom").value.trim());
   if(g)setG(g);
+  if(typeof autoRemplir==="function")autoRemplir();
 }
 
 var KEY="eps_v3";
@@ -486,7 +501,7 @@ function majPrenoms(){
     var inp=document.getElementById("prenom");if(inp){inp.style.display=L.length?"none":"";inp.value="";}}
   dl.innerHTML=elevesDeClasse(cl).map(function(n){return '<option value="'+String(n).replace(/"/g,"&quot;")+'">';}).join("");
 }
-function onClasse(){majPrenoms();majTrimSports();var cl=document.getElementById("classe").value;var liste=cl==="6e"?M6:M5;var s=document.getElementById("matiere");var cur=s.value;s.innerHTML=liste.map(function(m){return "<option"+(m===cur?" selected":"")+">"+m+"</option>";}).join("");onMatiere();}
+function onClasse(){majPrenoms();majTrimSports();if(typeof renderClasse==="function")renderClasse();var cl=document.getElementById("classe").value;var liste=cl==="6e"?M6:M5;var s=document.getElementById("matiere");var cur=s.value;s.innerHTML=liste.map(function(m){return "<option"+(m===cur?" selected":"")+">"+m+"</option>";}).join("");onMatiere();}
 function onMatiere(){
   var mat=document.getElementById("matiere").value;matCur=mat;
   var data=MAT[mat]||MAT["EPS"];
@@ -561,10 +576,10 @@ function genPhrase(keys,f,Il,il,mat,ri){
   compPos.forEach(function(k){var e=ADJS[k];if(e)adjs.push(e[f?1:0]);else if(NOMS[k])noms.push(NOMS[k]);});
   var progL={prog:"en progrès",progression:"une progression constante",potentiel:"un potentiel à exploiter",encour:"des résultats encourageants",hausse:"un trimestre en hausse",acquis:"des acquis solides"};
   var progNoms=prog.map(function(k){return progL[k]||k;});
-  var hasPos=adjs.length+noms.length>0;var hasNeg=neg.length>0||compNeg||spec.length>0;var hasProg=prog.length>0;
+  var hasPos=adjs.length+noms.length>0;var hasNeg=neg.length>0||compNeg||(spec.length>0&&!(SPEC_DOUX&&hasPos));var hasProg=prog.length>0;
   function jA(a){if(!a.length)return"";if(a.length===1)return a[0];return a.slice(0,-1).join(", ")+" et "+a[a.length-1];}
   function jN(a){if(!a.length)return"";if(a.length===1)return a[0];return a.slice(0,-1).join(", ")+" et "+a[a.length-1];}
-  function fx(s){return s.replace(/de une /g,"d'une ").replace(/de un /g,"d'un ").replace(/de de /g,"de ");}
+  function fx(s){return s.replace(/\bde une /g,"d'une ").replace(/\bde un /g,"d'un ").replace(/\bde de /g,"de ");}
   var SP=[function(){return "Élève "+jA(adjs)+(noms.length?". "+Il+" se distingue par "+jN(noms):"")+".";},function(){return Il+" se montre "+(adjs.length?jA(adjs)+". On note":"On note")+" "+(noms.length?jN(noms):jA(adjs))+".";},function(){return accroche()+il+(adjs.length?" est "+jA(adjs):"")+(noms.length?" et se distingue par "+jN(noms):"")+".";},function(){return Il+" se distingue par "+(noms.length?jN(noms):jA(adjs))+".";},function(){return "On retiendra "+(noms.length?jN(noms):jA(adjs)+" et un engagement sérieux")+" ce trimestre.";},function(){return Il+" est "+jA(adjs)+" en cours, avec "+jN(noms)+".";},function(){return "Très belle implication : "+il+" est "+jA(adjs)+" et montre "+jN(noms)+".";},function(){return "Élève "+jA(adjs)+", "+il+" s'appuie sur "+jN(noms)+".";},function(){var j=jA(adjs);return j.charAt(0).toUpperCase()+j.slice(1)+", "+il+" allie "+jN(noms)+".";},function(){return "Un trimestre réussi : "+il+" se montre "+jA(adjs)+", avec "+jN(noms)+".";},function(){return "Quel plaisir d'avoir "+il+" en cours : "+jA(adjs)+", avec "+jN(noms)+".";},function(){return Il+" se montre "+jA(adjs)+" et se distingue par "+jN(noms)+".";}];
   var SPA=[function(){return "Élève "+jA(adjs)+".";},function(){return Il+" se montre "+jA(adjs)+" en cours.";},function(){return accroche()+il+" est "+jA(adjs)+".";},function(){return Il+" est "+jA(adjs)+" à chaque séance.";},function(){return "Élève "+jA(adjs)+", "+il+" s'implique pleinement.";},function(){return "Très bon état d'esprit : "+il+" est "+jA(adjs)+".";},function(){return Il+" reste "+jA(adjs)+" tout au long des séances.";},function(){return "Un trimestre réussi : "+il+" se montre "+jA(adjs)+".";}];
   var SPN=[function(){return Il+" fait preuve de "+jN(noms)+".";},function(){return "On retiendra "+jN(noms)+" ce trimestre.";},function(){return Il+" se distingue par "+jN(noms)+".";},function(){return "Bon travail : "+il+" témoigne de "+jN(noms)+".";},function(){return Il+" s'appuie sur "+jN(noms)+".";},function(){return "Très bon trimestre, marqué par "+jN(noms)+".";},function(){return Il+" montre "+jN(noms)+" à chaque séance.";},function(){return "À souligner : "+jN(noms)+".";}];
@@ -591,7 +606,7 @@ function genPhrase(keys,f,Il,il,mat,ri){
   else if(hasProg){if(prog.indexOf("potentiel")>=0)p=Il+" dispose d'un réel potentiel à exploiter. Avec plus d'implication, les résultats seront au rendez-vous.";else{var pi=["Ce trimestre, "+il+" affiche ","Les résultats témoignent de ","On note "];p=fx(pi[ri%pi.length]+jN(progNoms)+". "+conclu);}}
   else{p=Il+" participe aux activités. Des marges de progression existent.";}
   if(spec.length){
-    var ab=f?"Absente":"Absent";
+    var ab=f?"Absente":"Absent",il=f?"elle":"il";
     var SA={absent_cycle:[ab+" sur un cycle, "+il+" n'a pas pu être "+(f?"évaluée":"évalué")+" sur toutes les activités.",ab+" sur l'un des cycles, "+il+" n'a pas pu être "+(f?"évaluée":"évalué")+" partout."],
       une_note:["Une seule note ce trimestre, ce qui reste insuffisant pour un bilan complet.","Une seule note ce trimestre : le bilan reste partiel."]};
     var ex=spec.map(function(k){var a=SA[k];return a[ri%a.length];});
@@ -606,7 +621,9 @@ function genPhrase(keys,f,Il,il,mat,ri){
   ftA=ftA.filter(function(m){var n=sNorm(m);if(/^une seule note$|^1 seule note$|^une note$/.test(n)){if(spec.indexOf("une_note")<0)spec.push("une_note");return false;}if(/^absente?( sur un cycle| un cycle)?$/.test(n)){if(spec.indexOf("absent_cycle")<0)spec.push("absent_cycle");return false;}return true;});
   var sL=[];if(sport.length){var d2=MAT["EPS"]||{};sport.forEach(function(k){var f2=(d2.sports||[]).filter(function(c){return c.k===k;})[0];sL.push(f2?f2.l:k);});}
   tl.sports.forEach(function(x){if(sL.map(function(y){return y.toLowerCase();}).indexOf(x.toLowerCase())<0)sL.push(x);});
-  if(sL.length){var sS=sL.length===1?sL[0]:sL.slice(0,-1).join(", ")+" et "+sL[sL.length-1];p=p.replace(/\.$/,"")+", notamment en "+sS.replace(/^([A-ZÉ])(?=[a-zé])/,function(c){return c.toLowerCase();})+".";}
+  if(sL.length){sL=sL.map(function(x){return x.charAt(0).toLowerCase()+x.slice(1);});var sS=sL.length===1?sL[0]:sL.slice(0,-1).join(", ")+" et "+sL[sL.length-1];
+    var cl0=(hasNeg&&!hasPos?", en particulier en ":", notamment en ")+sS,m0=/^(.*?[^.!?])([.!?])(\s|$)/.exec(p);
+    p=m0?m0[1]+cl0+m0[2]+p.slice(m0[0].length-m0[3].length):p.replace(/[.!?]?$/,"")+cl0+".";}
   if(ftA.length){var profils=["ulis","segpa","dys","tdah","fragile","blessé","handicap","asthme","dispensé","inclusion","allophone"];
     var prof=ftA.filter(function(m){return profils.some(function(pr){return m.toLowerCase().indexOf(pr)>=0;});});
     var aut=ftA.filter(function(m){return prof.indexOf(m)<0;});
@@ -637,6 +654,7 @@ function genPhrase(keys,f,Il,il,mat,ri){
 // Reste sous la limite (255 caractères Pronote, on vise 250) sans jamais couper en plein mot :
 // d'abord on réduit la conclusion, puis on retire des phrases, enfin on coupe à une virgule.
 var MAX_APPR=250;
+var SPEC_DOUX=false; // propositions auto : absence / note unique signalées sans rendre le bilan négatif quand les résultats sont bons
 function condenser(p,conclu){
   if(p.length<=MAX_APPR)return p;
   if(conclu&&p.indexOf(conclu)>=0){
@@ -871,6 +889,114 @@ function renderExp(){
 }
 function copierExp(){navigator.clipboard.writeText(document.getElementById("ecnt").textContent).catch(function(){});}
 function badge(){var n=DB().length;document.getElementById("bdg").textContent=n?"("+n+")":"";}
+// ── Propositions automatiques d'après les notes des barèmes (règles fixes, rien ne sort de l'appli) ──
+// Moyenne du trimestre = moyenne des notes (/20) des sports programmés dans ce trimestre pour la classe.
+var SP_ID={"sp_relais":"relais","sp_course_l":"course-longue","sp_demifond":"demi-fond","sp_sprint":"sprint","sp_basket":"basket","sp_foot":"football","sp_ultimate":"ultimate","sp_ballon":"ballon-prisonnier","sp_rugby":"rugby","sp_badminton":"badminton","sp_ttable":"tennis-table","sp_acro":"acrosport","sp_renfo":"renfo","sp_orient":"course-orientation","sp_lutte":"lutte","sp_combine":"combine"};
+function epsData(){try{return JSON.parse(localStorage.getItem("eps-v2")||"null")||{};}catch(e){return {};}}
+function chipDeApsa(apsa){
+  var n=sNorm(String(apsa||"").replace(/ durée/i,"")).replace(/^course relais$/,"relais"),L=(MAT["EPS"].sports||[]);
+  var c=L.filter(function(x){return sNorm(x.l)===n;})[0]||L.filter(function(x){var l=sNorm(x.l);return l.indexOf(n)===0||n.indexOf(l)===0;})[0]||L.filter(function(x){return sNorm(x.l).split(" ")[0]===n.split(" ")[0];})[0];
+  return c?c.k:null;
+}
+function trimCourant(){return getTrim()||trimAuto();}
+// Sports (clés de case) programmés dans le trimestre pour la classe ; null si pas de planning.
+function sportsDuTrim(cl,tr){
+  var d=epsData(),y=d.currentYear;if(!y)return null;
+  var pl=(d.plannings||{})[y]||{},per=(d.periodesData||{})[y]||[],n=parseInt(String(tr).replace("T",""),10),out=[];
+  per.forEach(function(p){if(p.trimestre!==n)return;((pl[p.id]||{})[cl]||[]).forEach(function(it){var k=chipDeApsa(it.apsa);if(k&&out.indexOf(k)<0)out.push(k);});});
+  return per.length?out:null;
+}
+function notesEleve(cl,nom,tr){
+  var d=epsData(),y=d.currentYear,N={};if(!y)return null;
+  try{N=JSON.parse(localStorage.getItem("notes-"+y)||"{}");}catch(e){}
+  var prev=sportsDuTrim(cl,tr),res={sports:[],abs:[],notes:[],moy:null,prevus:prev||[]};
+  Object.keys(SP_ID).forEach(function(k){
+    if(prev&&prev.indexOf(k)<0)return;
+    var ids=SP_ID[k]==="course-orientation"?["course-orientation","co-temp"]:[SP_ID[k]];
+    ids.forEach(function(id){
+      var e=(((N[id]||{})[cl])||[]).filter(function(x){return x.prenom===nom;}).pop();if(!e)return;
+      if(e.statut==="abs"){if(res.abs.indexOf(k)<0)res.abs.push(k);return;}
+      if(e.statut||e.total==null||!e.max)return;
+      if(res.sports.indexOf(k)<0){res.sports.push(k);res.notes.push(Math.round(e.total/e.max*200)/10);}
+    });
+  });
+  if(res.notes.length)res.moy=Math.round(res.notes.reduce(function(a,b){return a+b;},0)/res.notes.length*2)/2;
+  return res;
+}
+// Les cases suivent la note, comme sur Luqmân Campus : la moyenne donne le ton,
+// les sports cités sont les points forts (bonne moyenne) ou les points faibles (moyenne basse).
+function selDepuisNotes(r){
+  var o={},m=r.moy;
+  if(m!=null){
+    if(m>=16){o.investi="pos";o.serieux="pos";}
+    else if(m>=13)o.investi="pos";
+    else if(m>=10)o.particip="pos";
+    else if(m<8)o.invest_n="neg";
+    r.sports.forEach(function(k,i){var n=r.notes[i];if(m>=10?n>=Math.max(12,m-1):n<10)o[k]="sport";});
+  }
+  if(r.abs.length)o["absent_cycle"]="neg";
+  if(r.sports.length===1&&r.prevus.length>1)o["une_note"]="neg";
+  return o;
+}
+// Formulaire d'un élève : moyenne et cases remplies d'après ses notes.
+function autoRemplir(){
+  var nom=document.getElementById("prenom").value.trim(),cl=document.getElementById("classe").value;if(!nom)return;
+  var r=notesEleve(cl,nom,trimCourant());if(!r||(!r.sports.length&&!r.abs.length))return;
+  var o=selDepuisNotes(r);Object.keys(o).forEach(function(k){sel[k]=o[k];});
+  if(r.moy!=null){document.getElementById("moyenne").value=r.moy;onMoy();}
+  renderAll();
+}
+// Phrase pour un élève de la liste, sans toucher à la saisie en cours.
+function proposerPour(nom,cl){
+  var r=notesEleve(cl,nom,trimCourant());if(!r||(!r.sports.length&&!r.abs.length))return "";
+  var E=function(id){return document.getElementById(id);};
+  var sv={sel:sel,genre:genre,prenomCur:prenomCur,moy:E("moyenne").value,free:E("free").value,pr:E("prenom").value};
+  try{
+    sel=selDepuisNotes(r);var g=genreDe(cl,nom)||"M";genre=g;prenomCur=nom;
+    E("prenom").value=nom;E("free").value="";E("moyenne").value=r.moy==null?"":r.moy;
+    SPEC_DOUX=true;return genPhrase(Object.keys(sel),g==="F",nom,nom,"EPS",Math.floor(Math.random()*1000));
+  }finally{
+    SPEC_DOUX=false;sel=sv.sel;genre=sv.genre;prenomCur=sv.prenomCur;E("moyenne").value=sv.moy;E("free").value=sv.free;E("prenom").value=sv.pr;
+  }
+}
+function apprExistante(nom,cl,tr){var an=annee();return DB().filter(function(e){return e.prenom===nom&&e.classe===cl&&e.matiere==="EPS"&&e.tri===tr&&e.an===an;}).pop()||null;}
+function escH(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function renderClasse(){
+  var box=document.getElementById("cl-liste");if(!box)return;
+  var cl=document.getElementById("classe").value,tr=trimCourant(),L=elevesDeClasse(cl);
+  document.getElementById("cl-titre").textContent="Toute la classe — "+cl+" · "+tr;
+  var sp=sportsDuTrim(cl,tr);
+  document.getElementById("cl-sous").textContent=sp&&sp.length?"Sports du trimestre : "+sp.map(function(k){return (MAT.EPS.sports.filter(function(x){return x.k===k;})[0]||{}).l;}).join(", "):"Aucun sport au planning pour ce trimestre : toutes les notes sont prises.";
+  if(!L.length){box.innerHTML='<p style="font-size:13px;color:var(--m)">Aucun élève dans la liste de cette classe.</p>';return;}
+  box.innerHTML=L.map(function(nom,i){
+    var r=notesEleve(cl,nom,tr)||{notes:[],abs:[],moy:null},ex=apprExistante(nom,cl,tr);
+    var info=r.moy!=null?r.moy+"/20"+(r.abs.length?" · absent(e) sur un cycle":""):(r.abs.length?"absent(e)":"aucune note");
+    return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+escH(nom)+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · ✓ enregistrée':'')+'</span></div>'+
+      '<textarea rows="4" id="cl-t'+i+'" oninput="clCompte('+i+')" placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:"")+'</textarea>'+
+      '<div class="brow" style="margin-top:4px;align-items:center"><button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';
+  }).join("");
+  L.forEach(function(_,i){clCompte(i);});
+}
+function clCompte(i){var t=document.getElementById("cl-t"+i),c=document.getElementById("cl-c"+i);if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";}
+function proposerUn(i){
+  var cl=document.getElementById("classe").value,nom=elevesDeClasse(cl)[i],t=document.getElementById("cl-t"+i);if(!t)return;
+  var p=proposerPour(nom,cl);if(!p){alert("Aucune note pour "+nom+" ce trimestre.");return;}
+  t.value=p;clCompte(i);
+}
+function proposerTous(){
+  var cl=document.getElementById("classe").value,L=elevesDeClasse(cl),n=0,v=0;
+  L.forEach(function(nom,i){var t=document.getElementById("cl-t"+i);if(!t||t.value.trim())return;var p=proposerPour(nom,cl);if(p){t.value=p;clCompte(i);n++;}else v++;});
+  alert(n?n+" appréciation"+(n>1?"s":"")+" proposée"+(n>1?"s":"")+" : relis-les puis enregistre."+(v?"\n"+v+" élève"+(v>1?"s":"")+" sans note.":""):"Aucune case vide à proposer.");
+}
+function enregistrerUn(i){
+  var cl=document.getElementById("classe").value,nom=elevesDeClasse(cl)[i],t=document.getElementById("cl-t"+i),tr=trimCourant();
+  var ph=t?t.value.trim():"";if(!ph)return;
+  var r=notesEleve(cl,nom,tr)||{},an=annee();
+  var d=DB().filter(function(e){return !(e.prenom===nom&&e.classe===cl&&e.matiere==="EPS"&&e.tri===tr&&e.an===an);});
+  d.push({id:Date.now()+i,prenom:nom,classe:cl,matiere:"EPS",genre:genreDe(cl,nom)||"M",phrase:ph,date:new Date().toLocaleDateString("fr-FR"),tri:tr,an:an,moyenne:r.moy==null?null:r.moy});
+  dbS(d);badge();popAn();renderClasse();
+}
+
 function setTab(id){
   document.querySelectorAll(".tab").forEach(function(t,i){t.classList.toggle("on",["gen","pp","lst","exp"][i]===id);});
   document.querySelectorAll(".sec").forEach(function(s){s.classList.remove("on");});
@@ -888,7 +1014,7 @@ function setTab(id){
   if(b1) b1.addEventListener("click",function(e){e.stopPropagation();setTone(map[x]);});
   if(b2) b2.addEventListener("click",function(e){e.stopPropagation();setPPTone(map[x]);});
 });
-onMatiere();badge();majPrenoms();renderPPList();
+onMatiere();badge();majPrenoms();renderPPList();renderClasse();
 </script>
 </body>
 </html>
