@@ -1517,6 +1517,9 @@ const familleConfig={
   combat:{label:'Combat',icon:'🥋',cls:'f-combat',color:'var(--combat)'},
   nat:{label:'Natation',icon:'🏊',cls:'f-nat',color:'var(--nat)'},
 };
+// Icône d'un sport : celle de sa famille, sauf exceptions (ex. l'Ultimate se joue au frisbee).
+const APSA_ICON={'ultimate':'🥏'};
+function iconeApsa(apsa,f){const k=String(apsa||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();return APSA_ICON[k]||(f&&f.icon)||'❓';}
 const caColors={CA1:'var(--ca1)',CA2:'var(--ca2)',CA3:'var(--ca3)',CA4:'var(--ca4)',CA5:'var(--ca5)'};
 const caDefaut={col:'CA4',ath:'CA1',raq:'CA4',gym:'CA3',plein:'CA2',combat:'CA4',nat:'CA1'};
 const trimestres={1:{label:'Trimestre 1',dates:'01/09 – 05/12'},2:{label:'Trimestre 2',dates:'08/12 – 19/03'},3:{label:'Trimestre 3',dates:'23/03 – 12/06'}};
@@ -1779,7 +1782,7 @@ function renderGrid(){
         const f=familleConfig[item.famille]||{icon:'❓',cls:'',color:'#999'};
         const h=Math.round(item.semaines*(creneaux[cl]?.seances||2));
         html+=`<div class="apsa-tag ${f.cls}" draggable="true" data-pid="${p.id}" data-cl="${cl}" data-idx="${idx}" title="Glisse sur un autre sport pour les intervertir" onclick="openFiche('${p.id}','${cl}',${idx})">
-          <span class="a-icon">${f.icon}</span>
+          <span class="a-icon">${iconeApsa(item.apsa,f)}</span>
           <div class="a-info">
             <div class="a-label">${item.apsa}</div>
             <div class="a-meta">
@@ -1887,7 +1890,7 @@ function renderComparaison(){
   function col(year,pers,pl){
     const rows=pers.map(p=>{
       const items=(pl[p.id]||{})[cl]||[];
-      const apsa=items.map(a=>{const f=familleConfig[a.famille]||{icon:'❓',cls:''};return `<span class="apsa-tag ${f.cls}" style="display:inline-flex;margin:2px;font-size:0.7rem;padding:3px 6px">${f.icon} ${a.apsa} <span class="a-ca" style="background:${caColors[a.ca]||'#999'};margin-left:3px">${a.ca}</span></span>`;}).join('')||'<span style="color:var(--muted);font-size:0.72rem">—</span>';
+      const apsa=items.map(a=>{const f=familleConfig[a.famille]||{icon:'❓',cls:''};return `<span class="apsa-tag ${f.cls}" style="display:inline-flex;margin:2px;font-size:0.7rem;padding:3px 6px">${iconeApsa(a.apsa,f)} ${a.apsa} <span class="a-ca" style="background:${caColors[a.ca]||'#999'};margin-left:3px">${a.ca}</span></span>`;}).join('')||'<span style="color:var(--muted);font-size:0.72rem">—</span>';
       return `<div class="comp-row"><span style="font-size:0.72rem;color:var(--muted);flex-shrink:0;margin-right:8px">${p.name}</span><div style="flex:1">${apsa}</div></div>`;
     }).join('');
     return `<div class="comp-col"><div class="comp-hd">${year} — ${cl}</div><div class="comp-body">${rows}</div></div>`;
@@ -2059,7 +2062,7 @@ function openFiche(pid,cl,idx){
   const f=familleConfig[item.famille]||{icon:'❓',label:'?'};
   const h=Math.round(item.semaines*(creneaux[cl]?.seances||2));
   const p=(periodes()||[]).find(x=>x.id===pid)||{};
-  document.getElementById('ficheTitre').textContent=`${f.icon} ${item.apsa}`;
+  document.getElementById('ficheTitre').textContent=`${iconeApsa(item.apsa,f)} ${item.apsa}`;
   document.getElementById('ficheBody').innerHTML=`
     <div class="fiche-section">
       <div class="fiche-section-hd"><span class="fiche-section-icon">📋</span><span class="fiche-section-title">Informations</span></div>
@@ -4328,7 +4331,7 @@ function renderSeances(){
       html += `
       <div class="section-card" style="margin-bottom:1rem">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0.875rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border)">
-          <span style="font-size:1.3rem">${f.icon}</span>
+          <span style="font-size:1.3rem">${iconeApsa(item.apsa,f)}</span>
           <div style="flex:1;min-width:140px">
             <div style="font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:800">${item.apsa}</div>
             <div style="font-size:0.7rem;color:var(--muted)">${p.name} · ${p.dates} · ${item.semaines} sem.</div>
@@ -4562,7 +4565,7 @@ function renderAujourdhui(){
         ? `<a href="javascript:void(0)" onclick="rouvrirCycle('${r.itemKey}')" style="font-size:0.72rem;color:var(--muted);text-decoration:underline">↩️ Rouvrir le cycle</a>`
         : `<a href="javascript:void(0)" onclick="toggleCancelSlot('${r.itemKey}','${r.slotKey}')" style="font-size:0.72rem;color:var(--muted);text-decoration:underline">↩️ Annuler le report</a>`;
       return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid ${col2};opacity:0.92">
-        <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${fc.icon} ${r.cl} — ${r.item.apsa}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${iconeApsa(r.item.apsa,fc)} ${r.cl} — ${r.item.apsa}</div>
         <div style="font-size:0.74rem;color:var(--muted);margin-top:2px">${r.slot.debut}–${r.slot.fin} · ${r.cycle.name}</div>
         <div style="font-size:0.82rem;margin:0.5rem 0 0.4rem"><b style="color:${col2}">${txt}</b> · ${motifTxt}</div>
         ${undo}
@@ -4574,7 +4577,7 @@ function renderAujourdhui(){
     const semLabel = s.partie ? `S${r.dispSemaine} · ${s.partie}/${s.totalPart}` : `S${r.dispSemaine}`;
     return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid ${col}">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0.75rem">
-        <span style="font-size:1.4rem">${f.icon}</span>
+        <span style="font-size:1.4rem">${iconeApsa(r.item.apsa,f)}</span>
         <div style="flex:1;min-width:160px">
           <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${r.cl} — ${r.item.apsa}</div>
           <div style="font-size:0.74rem;color:var(--muted)">${r.slot.debut}–${r.slot.fin} · ${r.cycle.name} · Séance ${s.num}/${r.total} (${semLabel} <a href="javascript:void(0)" onclick="calibrerSemaine('${r.cycle.id}',${r.rawWeek})" title="Corriger le numéro de semaine" style="color:var(--muted);text-decoration:underline">✏️</a>)</div>
