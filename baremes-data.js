@@ -755,7 +755,7 @@ const NIVEAUX = {
       ca_texte: "Courir 3 fois 3 minutes à 3 allures différentes annoncées à l'avance. Connaître sa VMA et s'en servir pour choisir ses allures.",
       epreuve: "3 courses de 3 min (environ 80, 90 et 100 % de VMA : pour une VMA de 12 km/h, cibles de 480, 540 et 600 m), 2 min de récupération marchée entre chaque. L'élève annonce sa distance avant chaque course ; plot posé au coup de sifflet final.",
       crit: {
-        vma: { hint: "VMA en km/h au test de début de cycle", table: [['≥ 13 km/h','4'],['12–13 km/h','3'],['11–12 km/h','2'],['10–11 km/h','1'],['< 10 km/h','0']] },
+        vma: { hint: "VMA en km/h au test de début de cycle", table: [['≥ 10 km/h','4'],['9–10 km/h','3'],['8–9 km/h','2'],['7–8 km/h','1'],['< 7 km/h','0']] },
         projet: { hint: "Total des 3 écarts (en mètres) entre distances annoncées et réalisées", table: [['≤ 90 m','9'],['90–150 m','7'],['150–230 m','5'],['230–300 m','3'],['> 300 m','1']] },
         perf: { hint: "Distance totale des 3 courses de 3 min", table: [['≥ 1650 m','5'],['1500–1650 m','4'],['1350–1500 m','3'],['1200–1350 m','2'],['< 1200 m','1']] },
         fiche: { hint: "VMA, distances annoncées et réalisées notées", table: [['Fiche complète','2'],['Fiche incomplète','1'],['Absente','0']] }

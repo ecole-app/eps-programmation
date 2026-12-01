@@ -231,7 +231,7 @@ describe("VMA reprise du tableau VMA", () => {
     await p.evaluate(() => { setClasse("5e"); showPanel("demi-fond"); });
     await p.evaluate(() => choisirEleve("demi-fond", "c4", "Alice"));
     assert.equal(await p.inputValue("#demi-fond-c4-mes-vma"), "12.6");
-    assert.match(await p.textContent("#demi-fond-c4-res-vma"), /3 pts/);
+    assert.match(await p.textContent("#demi-fond-c4-res-vma"), /4 pts/);
     await p.evaluate(() => choisirEleve("demi-fond", "c4", "Bilal"));
     assert.equal(await p.inputValue("#demi-fond-c4-mes-vma"), "11.2");
   });
