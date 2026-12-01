@@ -858,7 +858,7 @@ describe("Intervertir des sports (glisser-déposer)", () => {
   });
   it("les objectifs du planning sont mis à jour une fois, renfo 6e/5e/4e sans objectif", async () => {
     const p = await env.page("index.html");
-    const r = await p.evaluate(() => [objDefaut("Renfo musculaire", "6e"), objDefaut("Renfo musculaire", "4e"), !!objDefaut("Renfo musculaire", "3e"), !!objDefaut("Ballon prisonnier", "5e")]);
+    const r = await p.evaluate(() => [objDefaut("Renforcement musculaire", "6e"), objDefaut("Renforcement musculaire", "4e"), !!objDefaut("Renforcement musculaire", "3e"), !!objDefaut("Ballon prisonnier", "5e")]);
     assert.deepEqual(r, ["", "", true, true]);
     await p.close();
   });
@@ -873,5 +873,18 @@ describe("Fiche de suivi demi-fond (5e, imprimable)", () => {
     });
     assert.equal(r.pages, 2); assert.ok(r.titre5e); assert.equal(r.lignes, 9); assert.match(r.doc, /5e/);
     await p.close();
+  });
+});
+
+describe("Renforcement musculaire (nom complet)", () => {
+  it("un planning enregistré avec « Renfo musculaire » est renommé", async () => {
+    const p = await env.page("index.html");
+    const r = await p.evaluate(() => {
+      const pl = planning(); const par = Object.values(pl)[0];
+      par["3e"] = [{ apsa: "Renfo musculaire", famille: "gym", semaines: 5, ca: "CA1", note: "", objectif: "" }];
+      migrerNomRenfo();
+      return [par["3e"][0].apsa, findSportData("Renforcement musculaire") && findSportData("Renforcement musculaire").id];
+    });
+    assert.deepEqual(r, ["Renforcement musculaire", "renfo"]);
   });
 });

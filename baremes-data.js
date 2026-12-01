@@ -440,7 +440,7 @@ const SPORTS = [
   },
 
   // ── ACROSPORT ──────────────────────────────────────
-  { id:'acrosport', nom:'Acrosport', emoji:'🤸', ca:'CA3', famille:'Gym / Renfo',
+  { id:'acrosport', nom:'Acrosport', emoji:'🤸', ca:'CA3', famille:'Gym / Renforcement',
     c3:{
       seances:'10–12',
       ca_texte:"Créer et présenter des figures à 3 en respectant les exigences de sécurité. Assurer les rôles porteur, voltigeur, pareur.",
@@ -486,7 +486,7 @@ const SPORTS = [
   },
 
   // ── RENFO ──────────────────────────────────────────
-  { id:'renfo', nom:'Renfo musculaire', emoji:'💪', ca:'CA1', famille:'Gym / Renfo', classes:['4e','3e'],
+  { id:'renfo', nom:'Renforcement musculaire', emoji:'💪', ca:'CA1', famille:'Gym / Renforcement', classes:['4e','3e'],
     c3:{
       seances:'10',
       ca_texte:"Réaliser des exercices au poids de corps en respectant les consignes de posture. Connaître les groupes musculaires sollicités.",
