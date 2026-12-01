@@ -757,7 +757,7 @@ const NIVEAUX = {
       crit: {
         vma: { hint: "VMA en km/h au test de début de cycle", table: [['≥ 10 km/h','4'],['9–10 km/h','3'],['8–9 km/h','2'],['7–8 km/h','1'],['< 7 km/h','0']] },
         projet: { hint: "Total des 3 écarts (en mètres) entre distances annoncées et réalisées", table: [['≤ 90 m','9'],['90–150 m','7'],['150–230 m','5'],['230–300 m','3'],['> 300 m','1']] },
-        perf: { hint: "Distance totale des 3 courses de 3 min", table: [['≥ 1650 m','5'],['1500–1650 m','4'],['1350–1500 m','3'],['1200–1350 m','2'],['< 1200 m','1']] },
+        perf: { hint: "Distance totale des 3 courses de 3 min", table: [['≥ 1350 m','5'],['1215–1350 m','4'],['1080–1215 m','3'],['945–1080 m','2'],['< 945 m','1']] },
         fiche: { hint: "VMA, distances annoncées et réalisées notées", table: [['Fiche complète','2'],['Fiche incomplète','1'],['Absente','0']] }
       }
     },
