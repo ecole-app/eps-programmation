@@ -223,3 +223,22 @@ describe("Relais : disqualification", () => {
     assert.equal(await total(p, "relais", "c3", { temps: 0, passage_p1: 1, passage_p2: 1, passage_p3: 1, engage: 2, regul: 0 }), 5);
   });
 });
+
+describe("VMA reprise du tableau VMA", () => {
+  const sto = { ["eleves-" + ANNEE]: { "5e": ["Alice, F", "Bilal, G"].map((x) => x.split(",")[0]) }, ["vma-" + ANNEE + "-5e-1"]: { d: { Alice: "1260", Bilal: "9+40" } }, "vma-piste": "120" };
+  it("demi-fond : la VMA du test 1 remplit le critère et la note se déduit du barème", async () => {
+    const p = await env.page("baremes.html", { stockage: sto });
+    await p.evaluate(() => { setClasse("5e"); showPanel("demi-fond"); });
+    await p.evaluate(() => choisirEleve("demi-fond", "c4", "Alice"));
+    assert.equal(await p.inputValue("#demi-fond-c4-mes-vma"), "12.6");
+    assert.match(await p.textContent("#demi-fond-c4-res-vma"), /3 pts/);
+    await p.evaluate(() => choisirEleve("demi-fond", "c4", "Bilal"));
+    assert.equal(await p.inputValue("#demi-fond-c4-mes-vma"), "11.2");
+  });
+  it("un élève sans test : rien n'est rempli", async () => {
+    const p = await env.page("baremes.html", { stockage: sto });
+    await p.evaluate(() => { setClasse("5e"); showPanel("demi-fond"); });
+    await p.evaluate(() => choisirEleve("demi-fond", "c4", "Inconnu"));
+    assert.equal(await p.inputValue("#demi-fond-c4-mes-vma"), "");
+  });
+});

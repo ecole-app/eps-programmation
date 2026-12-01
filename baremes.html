@@ -705,7 +705,26 @@ function updateTotal(sport, cyc) {
   checkReady(sport.id, cyc);
 }
 
+// VMA du test 1 (tableau VMA des Documents) → mesure du critère « VMA », la note se déduit du barème.
+function vmaTest1(cyc,nom){
+  try{
+    const y=anneeCourante(); if(!y||!nom) return null;
+    const raw=((JSON.parse(localStorage.getItem('vma-'+y+'-'+clDeCyc(cyc)+'-1')||'{}').d)||{})[nom]; if(!raw) return null;
+    const len=parseFloat(localStorage.getItem('vma-piste'))||120, t=String(raw).trim().replace(',','.');
+    const m=t.match(/^(\d+)\s*\+\s*(\d+(?:\.\d+)?)$/), d=m?parseInt(m[1],10)*len+parseFloat(m[2]):parseFloat(t);
+    return isFinite(d)&&d>0?{m:Math.round(d),v:Math.round(d/10)/10}:null;
+  }catch(e){ return null; }
+}
+function vmaAuto(sid,cyc){
+  const inp=document.getElementById(`${sid}-${cyc}-mes-vma`); if(!inp) return;
+  const nom=resoudrePrenom(cyc,document.getElementById(`${sid}-${cyc}-prenom`)?.value), r=vmaTest1(cyc,nom);
+  if(inp.value.trim()!==''&&(!inp.dataset.autoFor||inp.dataset.autoFor===nom)) return; // saisie à la main ou déjà reprise pour cet élève
+  if(!r){ if(inp.dataset.autoFor){ inp.value=''; delete inp.dataset.autoFor; autoNote(sid,cyc,'vma',''); } return; }
+  inp.dataset.autoFor=nom; inp.value=r.v; autoNote(sid,cyc,'vma',r.v);
+  const res=document.getElementById(`${sid}-${cyc}-res-vma`); if(res) res.innerHTML+=' <small>(test 1 : '+r.m+' m)</small>';
+}
 function checkReady(sid, cyc) {
+  vmaAuto(sid,cyc);
   const sport=SPORTS.find(s=>s.id===sid);
   const sc=state[sid][cyc].scores;
   const prenomOk=(document.getElementById(`${sid}-${cyc}-prenom`)?.value.trim().length>0);
@@ -1141,7 +1160,7 @@ function autoNote(sid,cyc,cid,val){
   res.innerHTML='→ '+pts+' pt'+(pts>1?'s':'')+((ada&&t.adapte)?'<small>♿ tolérance : '+val+' '+(t.unite||'')+' compté'+' '+(Math.round(r.equiv*10)/10)+'</small>':'');
 }
 function afficherMesures(sid,cyc,mes){
-  document.querySelectorAll(`#${sid}-${cyc}-block .auto-row input`).forEach(i=>{ i.value=''; });
+  document.querySelectorAll(`#${sid}-${cyc}-block .auto-row input`).forEach(i=>{ i.value=''; delete i.dataset.autoFor; });
   document.querySelectorAll(`#${sid}-${cyc}-block .auto-res`).forEach(r=>{ r.innerHTML=''; });
   state[sid][cyc].mesures={...(mes||{})};
   Object.keys(mes||{}).forEach(cid=>{
