@@ -968,10 +968,13 @@ function renderClasse(){
   var sp=sportsDuTrim(cl,tr);
   document.getElementById("cl-sous").textContent=sp&&sp.length?"Sports du trimestre : "+sp.map(function(k){return (MAT.EPS.sports.filter(function(x){return x.k===k;})[0]||{}).l;}).join(", "):"Aucun sport au planning pour ce trimestre : toutes les notes sont prises.";
   if(!L.length){box.innerHTML='<p style="font-size:13px;color:var(--m)">Aucun élève dans la liste de cette classe.</p>';return;}
+  // Garde les propositions non enregistrées (texte des cases) quand la liste est redessinée.
+  window.clBrouillon=window.clBrouillon||{};
+  [].forEach.call(box.querySelectorAll("textarea[data-k]"),function(t){if(!t.readOnly)window.clBrouillon[t.getAttribute("data-k")]=t.value;});
   box.innerHTML=L.map(function(nom,i){
     var r=notesEleve(cl,nom,tr)||{notes:[],abs:[],moy:null},ex=apprExistante(nom,cl,tr);
     var info=r.moy!=null?r.moy+"/20"+(r.abs.length?" · absent(e) sur un cycle":""):(r.abs.length?"absent(e)":"aucune note");
-    var nm=escH(nom),ta='<textarea rows="4" id="cl-t'+i+'" oninput="clCompte('+i+')"'+(ex?' readonly':'')+' placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:"")+'</textarea>';
+    var nm=escH(nom),kk=cl+"|"+tr+"|"+nom,ta='<textarea rows="4" id="cl-t'+i+'" data-k="'+escH(kk)+'" oninput="clCompte('+i+')"'+(ex?' readonly':'')+' placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:(window.clBrouillon[kk]||""))+'</textarea>';
     var bt=ex?'<button class="a" onclick="ouvrirForm('+i+')">✏️ Modifier</button>':'<button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a" onclick="ouvrirForm('+i+')">✏️ Ajuster</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button>';
     return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+nm+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · 🔒 enregistrée':'')+'</span></div>'+ta+
       '<div class="brow" style="margin-top:4px;align-items:center">'+bt+'<button class="a" id="cl-cp'+i+'" onclick="copierUn('+i+')">📋 Copier</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';

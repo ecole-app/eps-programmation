@@ -299,3 +299,19 @@ describe("Ajuster un élève depuis la liste", () => {
     assert.equal(await p.evaluate(() => DB().filter((e) => e.prenom === "Zitouni").length), 1);
   });
 });
+
+describe("Propositions conservées", () => {
+  it("enregistrer un élève ne vide pas les autres propositions de la liste", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni", "Kaïs", "Lina"] }, ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 15, max: 20 }, { prenom: "Kaïs", total: 12, max: 20 }, { prenom: "Lina", total: 17, max: 20 }] } } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.evaluate(() => { window.alert = () => {}; proposerTous(); });
+    const k = await p.inputValue("#cl-t1"), l = await p.inputValue("#cl-t2");
+    assert.ok(k && l);
+    await p.evaluate(() => enregistrerUn(0));
+    assert.equal(await p.inputValue("#cl-t1"), k);
+    assert.equal(await p.inputValue("#cl-t2"), l);
+    await p.evaluate(() => { ouvrirForm(1); enregistrer(); });
+    assert.equal(await p.inputValue("#cl-t2"), l);
+  });
+});
