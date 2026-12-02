@@ -4111,6 +4111,13 @@ function slotKey(semaine, partie){ return semaine+'-'+(partie||1); }
 // Génère les slots (semaine, partie) en continuant le motif hebdo au-delà du
 // cycle nominal, pour pouvoir décaler une séance annulée sur les semaines
 // suivantes sans perdre de séance.
+function ordrePartiesSemaine(cl){
+  const J=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+  const jours=(getCreneaux(currentYear)[cl]&&getCreneaux(currentYear)[cl].jours)||(creneauxDefaut[cl]&&creneauxDefaut[cl].jours)||[];
+  const j1=jours.find(j=>j.partie===1), j2=jours.find(j=>j.partie===2);
+  if(!j1||!j2) return [1,2];
+  return J.indexOf(j2.jour)<J.indexOf(j1.jour) ? [2,1] : [1,2];
+}
 function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, sautSet){
   const sd = findSportData(apsa);
   const axes = (sd && sd.axes && sd.axes.length) ? sd.axes : ['Découverte','Apprentissage','Application','Complexification','Évaluation'];
@@ -4138,8 +4145,10 @@ function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, saut
     let c = base + (cum>prevCum ? 1 : 0);
     prevCum = cum;
     if(shift && frac>0){ c = (c===base) ? base+1 : base; } // inverse simple/double
+    // Semaine double : les deux séances sont numérotées dans l'ordre réel des jours (lundi avant mercredi, etc.).
+    const ordre = c===2 ? ordrePartiesSemaine(cl) : [null];
     for(let k=0;k<c;k++){
-      const partie = c===2 ? (k+1) : null;
+      const partie = c===2 ? ordre[k] : null;
       const key = slotKey(week, partie);
       if(cancelled.has(key)){ cancelledInfo.push({semaine:week, partie, totalPart:c, key}); continue; }
       activeSlots.push({semaine:week, partie, totalPart:c, key});
