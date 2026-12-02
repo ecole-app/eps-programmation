@@ -4271,10 +4271,26 @@ function savePhaseMap(year, map){
 // soit aucune des deux n'a cours le lundi un jour donné, soit les deux en
 // même temps — ce qui ne correspond jamais à la réalité.
 const PHASE_DEFAUT={'4e':1};
+// Emploi du temps réel 2026-27 (Pronote) : la séance « double » tombe en semaine
+// Q1 pour la 4e (lundi) et en semaine Q2 pour la 5e (lundi) et la 3e (mercredi).
+// Q1 = semaine du 30/11/2026 ; Q1/Q2 alternent de semaine d'enseignement en semaine d'enseignement.
+const Q_DOUBLE={'4e':1,'5e':2,'3e':2};
+const Q_REF=new Date(2026,10,30);
+function phaseDefautReelle(year, cycleId, cl){
+  if(year!=='2026-27'||!Q_DOUBLE[cl]) return null;
+  const p=((periodesData&&periodesData[year])||periodes()||[]).find(x=>x.id===cycleId); if(!p) return null;
+  const r=parseCycleDateRange(p, year); if(!r) return null;
+  const debut=mondayOf(r.debut), vacs=getVacances(year);
+  const n = debut>=Q_REF ? countTeachingWeeks(Q_REF,debut,vacs)-1 : -(countTeachingWeeks(debut,Q_REF,vacs)-1);
+  const qDebut = Math.abs(n)%2===0 ? 1 : 2;
+  return Q_DOUBLE[cl]===qDebut ? 0 : 1;
+}
 function getPhaseShift(year, cycleId, cl){
   const map = getPhaseMap(year);
   const k = cycleId+'_'+cl;
   if(k in map) return map[k];
+  const r = phaseDefautReelle(year, cycleId, cl);
+  if(r!==null) return r;
   return PHASE_DEFAUT[cl] || 0;
 }
 function toggleAujourdhuiPhase(cycleId, cl){
