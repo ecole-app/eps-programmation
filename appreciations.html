@@ -689,9 +689,10 @@ function enregistrer(){
   phrase=document.getElementById("rt").value;
   if(!phrase)return;
   var v=getMoy(),tr=getTrim();
-  var d=DB();
-  d.push({id:Date.now(),prenom:prenomCur||"—",classe:classeCur,matiere:matCur,genre:genre,phrase:phrase,date:new Date().toLocaleDateString("fr-FR"),tri:tr||trimAuto(),an:annee(),moyenne:v});
-  dbS(d);badge();popAn();
+  var trE=tr||trimAuto(),anE=annee();
+  var d=DB().filter(function(e){return !(prenomCur&&e.prenom===prenomCur&&e.classe===classeCur&&e.matiere===matCur&&e.tri===trE&&e.an===anE);});
+  d.push({id:Date.now(),prenom:prenomCur||"—",classe:classeCur,matiere:matCur,genre:genre,phrase:phrase,date:new Date().toLocaleDateString("fr-FR"),tri:trE,an:anE,moyenne:v});
+  dbS(d);badge();popAn();if(typeof renderClasse==="function")renderClasse();
   var b=document.getElementById("ok");b.style.display="block";setTimeout(function(){b.style.display="none";},2000);
   razSaisie();
 }
@@ -971,9 +972,10 @@ function renderClasse(){
   box.innerHTML=L.map(function(nom,i){
     var r=notesEleve(cl,nom,tr)||{notes:[],abs:[],moy:null},ex=apprExistante(nom,cl,tr);
     var info=r.moy!=null?r.moy+"/20"+(r.abs.length?" · absent(e) sur un cycle":""):(r.abs.length?"absent(e)":"aucune note");
-    return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+escH(nom)+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · ✓ enregistrée':'')+'</span></div>'+
-      '<textarea rows="4" id="cl-t'+i+'" oninput="clCompte('+i+')" placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:"")+'</textarea>'+
-      '<div class="brow" style="margin-top:4px;align-items:center"><button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button><button class="a" id="cl-cp'+i+'" onclick="copierUn('+i+')">📋 Copier</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';
+    var nm=escH(nom),ta='<textarea rows="4" id="cl-t'+i+'" oninput="clCompte('+i+')"'+(ex?' readonly':'')+' placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:"")+'</textarea>';
+    var bt=ex?'<button class="a" onclick="ouvrirForm('+i+')">✏️ Modifier</button>':'<button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a" onclick="ouvrirForm('+i+')">✏️ Ajuster</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button>';
+    return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+nm+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · 🔒 enregistrée':'')+'</span></div>'+ta+
+      '<div class="brow" style="margin-top:4px;align-items:center">'+bt+'<button class="a" id="cl-cp'+i+'" onclick="copierUn('+i+')">📋 Copier</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';
   }).join("");
   L.forEach(function(_,i){clCompte(i);});
 }
@@ -982,6 +984,19 @@ function copierUn(i){
   var ok=function(){if(b){b.textContent="✓ Copié";setTimeout(function(){b.textContent="📋 Copier";},1500);}};
   try{navigator.clipboard.writeText(t.value).then(ok,function(){fb();});}catch(e){fb();}
   function fb(){var ta=document.createElement("textarea");ta.value=t.value;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){}document.body.removeChild(ta);}
+}
+// Ouvre l'élève dans le formulaire du haut : cases cochées d'après ses notes, phrase de la liste affichée, modifiable avec les mots-clés.
+function ouvrirForm(i){
+  var cl=document.getElementById("classe").value,nom=elevesDeClasse(cl)[i],t=document.getElementById("cl-t"+i);if(!nom)return;
+  var texte=t?t.value.trim():"";
+  sel={};ri=0;document.getElementById("free").value="";document.getElementById("moyenne").value="";
+  document.getElementById("prenom").value=nom;onPrenomChoisi();
+  prenomCur=nom;classeCur=cl;matCur=document.getElementById("matiere").value;
+  if(!texte){var ex=apprExistante(nom,cl,trimCourant());texte=ex?ex.phrase:proposerPour(nom,cl);}
+  var rz=document.getElementById("rz");rz.style.display="block";document.getElementById("ok").style.display="none";
+  document.getElementById("rl").textContent="Phrase pour "+nom;
+  var rt=document.getElementById("rt");rt.value=texte;phrase=texte;updateCharCount();rt.oninput=function(){phrase=this.value;updateCharCount();};
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function clCompte(i){var t=document.getElementById("cl-t"+i),c=document.getElementById("cl-c"+i);if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";}
 function proposerUn(i){

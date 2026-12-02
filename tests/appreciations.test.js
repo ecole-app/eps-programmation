@@ -258,6 +258,7 @@ describe("Propositions d'après les notes des barèmes", () => {
     const db = await p.evaluate(() => DB());
     assert.equal(db.length, 1); assert.equal(db[0].prenom, "Zitouni"); assert.equal(db[0].moyenne, 16.5); assert.equal(db[0].tri, "T1");
     assert.match(await p.textContent(".cl-row"), /enregistrée/);
+    assert.equal(await p.getAttribute("#cl-t0", "readonly"), "");
   });
   it("choisir un élève remplit sa moyenne et ses cases", async () => {
     const p = await env.page("appreciations.html", { stockage: sto });
@@ -277,5 +278,24 @@ describe("Copier depuis la liste de la classe", () => {
     await p.fill("#cl-t1", "Bon trimestre pour Kaïs.");
     await p.click("#cl-cp1");
     assert.equal(await p.evaluate(() => window.__copie), "Bon trimestre pour Kaïs.");
+  });
+});
+
+describe("Ajuster un élève depuis la liste", () => {
+  it("Ajuster ouvre l'élève dans le formulaire, Enregistrer remplace et verrouille sa ligne", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni", "Kaïs"] }, ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 15, max: 20 }] } } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.evaluate(() => { window.alert = () => {}; proposerTous(); });
+    const avant = await p.inputValue("#cl-t0");
+    await p.evaluate(() => ouvrirForm(0));
+    assert.equal(await p.inputValue("#prenom"), "Zitouni");
+    assert.equal(await p.inputValue("#rt"), avant);
+    assert.equal(await p.inputValue("#moyenne"), "15");
+    await p.fill("#rt", "Phrase retouchée pour Zitouni.");
+    await p.evaluate(() => enregistrer());
+    assert.equal(await p.inputValue("#cl-t0"), "Phrase retouchée pour Zitouni.");
+    assert.equal(await p.getAttribute("#cl-t0", "readonly"), "");
+    assert.equal(await p.evaluate(() => DB().filter((e) => e.prenom === "Zitouni").length), 1);
   });
 });
