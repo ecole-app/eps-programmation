@@ -315,3 +315,19 @@ describe("Propositions conservées", () => {
     assert.equal(await p.inputValue("#cl-t2"), l);
   });
 });
+
+describe("Appréciation de la classe", () => {
+  it("apparaît quand tous les élèves ont une appréciation, et s'enregistre", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni", "Kaïs"] }, ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 15, max: 20 }, { prenom: "Kaïs", total: 12, max: 20 }] } } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    assert.equal(await p.isVisible("#cl-classe"), false);
+    await p.evaluate(() => { window.alert = () => {}; proposerTous(); });
+    assert.equal(await p.isVisible("#cl-classe"), true);
+    assert.ok((await p.inputValue("#cl-cl-t")).length > 20);
+    await p.fill("#cl-cl-t", "Classe sympa.");
+    await p.evaluate(() => classeEnregistre());
+    await p.evaluate(() => { renderClasse(); });
+    assert.equal(await p.inputValue("#cl-cl-t"), "Classe sympa.");
+  });
+});

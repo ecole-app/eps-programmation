@@ -169,6 +169,11 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
     <button class="a p" id="cl-tous" onclick="proposerTous()">⚡ Proposer pour tous</button>
   </div>
   <div id="cl-liste"></div>
+  <div id="cl-classe" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--b,#ccc)">
+    <b>Appréciation de la classe</b><div class="cl-n" id="cl-cl-info" style="font-size:12px;color:var(--m)"></div>
+    <textarea rows="4" id="cl-cl-t" oninput="classeCompte()" style="width:100%;margin-top:6px"></textarea>
+    <div class="brow" style="margin-top:4px;align-items:center"><button class="a" onclick="classePropose(true)">🔄 Autre proposition</button><button class="a p" onclick="classeEnregistre()">💾 Enregistrer</button><button class="a" id="cl-cl-cp" onclick="classeCopie()">📋 Copier</button><span class="cl-c" id="cl-cl-c"></span></div>
+  </div>
 </div>
 </div>
 
@@ -1000,7 +1005,60 @@ function ouvrirForm(i){
   var rt=document.getElementById("rt");rt.value=texte;phrase=texte;updateCharCount();rt.oninput=function(){phrase=this.value;updateCharCount();};
   window.scrollTo({top:0,behavior:"smooth"});
 }
-function clCompte(i){var t=document.getElementById("cl-t"+i),c=document.getElementById("cl-c"+i);if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";}
+function clCompte(i){var t=document.getElementById("cl-t"+i),c=document.getElementById("cl-c"+i);if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";majBlocClasse();}
+// ── Appréciation de la classe : proposée quand tous les élèves ont une appréciation ──
+var clClasseKey="";
+function clClasseStock(){try{return JSON.parse(localStorage.getItem("apprcl-"+annee())||"{}");}catch(e){return {};}}
+function majBlocClasse(){
+  var bloc=document.getElementById("cl-classe");if(!bloc)return;
+  var tas=document.querySelectorAll("#cl-liste textarea"),tous=tas.length>0;
+  [].forEach.call(tas,function(t){if(!t.value.trim())tous=false;});
+  if(!tous){bloc.style.display="none";clClasseKey="";return;}
+  var cl=document.getElementById("classe").value,tr=trimCourant(),k=cl+"|"+tr;
+  bloc.style.display="block";
+  if(clClasseKey===k)return;
+  clClasseKey=k;
+  var sv=clClasseStock()[k];document.getElementById("cl-cl-t").value=sv||"";
+  if(!sv)classePropose(false);else classeCompte();
+  document.getElementById("cl-cl-info").textContent=cl+" · "+tr+(sv?" · 🔒 enregistrée":"");
+}
+function classeStats(cl,tr){
+  var L=elevesDeClasse(cl),m=[],abs=0;
+  L.forEach(function(n){var r=notesEleve(cl,n,tr)||{};if(r.moy!=null)m.push(r.moy);if(r.abs&&r.abs.length)abs++;});
+  if(!m.length)return null;
+  var moy=m.reduce(function(a,b){return a+b;},0)/m.length;
+  return {moy:Math.round(moy*10)/10,n:m.length,haut:m.filter(function(x){return x>=14;}).length,bas:m.filter(function(x){return x<8;}).length,abs:abs,tot:L.length};
+}
+function classePropose(autre){
+  var cl=document.getElementById("classe").value,tr=trimCourant(),st=classeStats(cl,tr),t=document.getElementById("cl-cl-t");
+  if(!st){t.value="Classe sans note ce trimestre : appréciation à compléter.";classeCompte();return;}
+  var pick=function(a){return a[Math.floor(Math.random()*a.length)];},m=st.moy,o=[];
+  if(m>=14)o=["Très bon groupe, investi et motivé, qui progresse avec sérieux.","Classe très dynamique et appliquée : de très bons résultats d'ensemble."];
+  else if(m>=12)o=["Bon groupe, impliqué dans les séances, aux résultats satisfaisants.","Classe agréable et investie : de bons résultats dans l'ensemble."];
+  else if(m>=10)o=["Groupe correct, qui s'implique de façon inégale selon les activités.","Résultats corrects mais une implication encore irrégulière dans la classe."];
+  else if(m>=8)o=["Groupe fragile : l'investissement et le sérieux doivent progresser.","Résultats justes : il faut plus de régularité et d'engagement dans les séances."];
+  else o=["Résultats insuffisants : la classe doit s'investir davantage et respecter les consignes.","Groupe peu investi ce trimestre : un net effort est attendu."];
+  var ph=pick(o);
+  if(st.bas>=Math.max(3,Math.round(st.n*0.25)))ph+=" Quelques élèves restent en difficulté et doivent se mobiliser.";
+  else if(st.haut>=Math.max(3,Math.round(st.n*0.4)))ph+=" Plusieurs élèves se distinguent par leur investissement.";
+  if(st.abs>=Math.max(3,Math.round(st.tot*0.2)))ph+=" Attention aux absences, qui pénalisent la progression.";
+  ph+=m>=12?" Poursuivez ainsi.":" Courage pour la suite.";
+  if(ph.length>MAX_APPR)ph=ph.replace(/ (Poursuivez ainsi|Courage pour la suite)\./,"");
+  t.value=ph;classeCompte();
+}
+function classeCompte(){var t=document.getElementById("cl-cl-t"),c=document.getElementById("cl-cl-c");if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";}
+function classeEnregistre(){
+  var t=document.getElementById("cl-cl-t");if(!t.value.trim())return;
+  var d=clClasseStock();d[document.getElementById("classe").value+"|"+trimCourant()]=t.value.trim();
+  localStorage.setItem("apprcl-"+annee(),JSON.stringify(d));
+  document.getElementById("cl-cl-info").textContent=document.getElementById("classe").value+" · "+trimCourant()+" · 🔒 enregistrée";
+}
+function classeCopie(){
+  var t=document.getElementById("cl-cl-t"),b=document.getElementById("cl-cl-cp");if(!t.value.trim())return;
+  var ok=function(){b.textContent="✓ Copié";setTimeout(function(){b.textContent="📋 Copier";},1500);};
+  try{navigator.clipboard.writeText(t.value).then(ok,fb);}catch(e){fb();}
+  function fb(){var x=document.createElement("textarea");x.value=t.value;document.body.appendChild(x);x.select();try{document.execCommand("copy");ok();}catch(e){}document.body.removeChild(x);}
+}
 function proposerUn(i){
   var cl=document.getElementById("classe").value,nom=elevesDeClasse(cl)[i],t=document.getElementById("cl-t"+i);if(!t)return;
   var p=proposerPour(nom,cl);if(!p){alert("Aucune note pour "+nom+" ce trimestre.");return;}
