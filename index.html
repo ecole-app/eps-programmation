@@ -4533,7 +4533,9 @@ function getAujourdhuiInfo(){
       // a bien cours aujourd'hui, l'alternance calculée est inversée par
       // rapport à la réalité (cf. "La X n'a pas cours ?" pour le cas inverse) —
       // on propose la même correction plutôt que de simplement ne rien afficher.
-      if(!matched && (parSem % 1) !== 0 && (slot.partie||1) > 1){
+      // Si le rythme vient de l'emploi du temps réel (Q1/Q2) et n'a pas été recalé à la main, on lui fait confiance : pas de carte « corriger ».
+      const rythmeSur = phaseDefautReelle(currentYear, activeCycle.id, cl)!==null && !((activeCycle.id+'_'+cl) in getPhaseMap(currentYear));
+      if(!matched && !rythmeSur && (parSem % 1) !== 0 && (slot.partie||1) > 1){
         results.push({cl, cycle:activeCycle, slot, rawWeek, dispSemaine: rawWeek + dispOffset, missing:true});
       }
     });
