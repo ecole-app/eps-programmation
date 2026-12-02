@@ -267,3 +267,15 @@ describe("Propositions d'après les notes des barèmes", () => {
     assert.equal(await p.evaluate(() => sel.invest_n), "neg");
   });
 });
+
+describe("Copier depuis la liste de la classe", () => {
+  it("chaque élève a un bouton Copier qui copie sa case", async () => {
+    const p = await env.page("appreciations.html", { stockage: { ["eleves-" + ANNEE]: { "5e": ["Zitouni", "Kaïs"] } } });
+    await p.selectOption("#classe", "5e");
+    await p.evaluate(() => { window.__copie = null; Object.defineProperty(navigator, "clipboard", { value: { writeText: (t) => { window.__copie = t; return Promise.resolve(); } }, configurable: true }); });
+    assert.equal(await p.$$eval("[id^=cl-cp]", (e) => e.length), 2);
+    await p.fill("#cl-t1", "Bon trimestre pour Kaïs.");
+    await p.click("#cl-cp1");
+    assert.equal(await p.evaluate(() => window.__copie), "Bon trimestre pour Kaïs.");
+  });
+});

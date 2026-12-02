@@ -973,9 +973,15 @@ function renderClasse(){
     var info=r.moy!=null?r.moy+"/20"+(r.abs.length?" · absent(e) sur un cycle":""):(r.abs.length?"absent(e)":"aucune note");
     return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+escH(nom)+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · ✓ enregistrée':'')+'</span></div>'+
       '<textarea rows="4" id="cl-t'+i+'" oninput="clCompte('+i+')" placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:"")+'</textarea>'+
-      '<div class="brow" style="margin-top:4px;align-items:center"><button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';
+      '<div class="brow" style="margin-top:4px;align-items:center"><button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button><button class="a" id="cl-cp'+i+'" onclick="copierUn('+i+')">📋 Copier</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';
   }).join("");
   L.forEach(function(_,i){clCompte(i);});
+}
+function copierUn(i){
+  var t=document.getElementById("cl-t"+i),b=document.getElementById("cl-cp"+i);if(!t||!t.value.trim())return;
+  var ok=function(){if(b){b.textContent="✓ Copié";setTimeout(function(){b.textContent="📋 Copier";},1500);}};
+  try{navigator.clipboard.writeText(t.value).then(ok,function(){fb();});}catch(e){fb();}
+  function fb(){var ta=document.createElement("textarea");ta.value=t.value;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){}document.body.removeChild(ta);}
 }
 function clCompte(i){var t=document.getElementById("cl-t"+i),c=document.getElementById("cl-c"+i);if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";}
 function proposerUn(i){
