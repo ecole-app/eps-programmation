@@ -925,7 +925,7 @@ function notesEleve(cl,nom,tr){
   return res;
 }
 // Les cases suivent la note, comme sur Luqmân Campus : la moyenne donne le ton,
-// les sports cités sont les points forts (bonne moyenne) ou les points faibles (moyenne basse).
+// les sports ne sont pas cités d'office : le prof les ajoute lui-même si besoin.
 function selDepuisNotes(r){
   var o={},m=r.moy;
   if(m!=null){
@@ -933,7 +933,6 @@ function selDepuisNotes(r){
     else if(m>=13)o.investi="pos";
     else if(m>=10)o.particip="pos";
     else if(m<8)o.invest_n="neg";
-    r.sports.forEach(function(k,i){var n=r.notes[i];if(m>=10?n>=Math.max(12,m-1):n<10)o[k]="sport";});
   }
   if(r.abs.length)o["absent_cycle"]="neg";
   if(r.sports.length===1&&r.prevus.length>1)o["une_note"]="neg";
