@@ -4493,7 +4493,7 @@ function getAujourdhuiInfo(){
     }
     if(!activeCycle) return;
     const items = (planning()[activeCycle.id]||{})[cl]||[];
-    if(!items.length) return;
+    if(!items.length){ todaysSlots.forEach(slot=>results.push({cl, cycle:activeCycle, slot, noplan:true})); return; }
     const parSem = cr[cl]?.seances || 2;
     // rawWeek sert UNIQUEMENT à retrouver la bonne séance (déduit du calendrier
     // réel, aligné sur le motif d'alternance simple/double généré par
@@ -4566,6 +4566,12 @@ function renderAujourdhui(){
     return;
   }
   box.innerHTML = info.results.map(r=>{
+    if(r.noplan){
+      return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid #f0a500;opacity:0.85">
+      <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${r.cl}</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:0.3rem">${r.slot.debut}–${r.slot.fin} · ${r.cycle.name} · aucune APSA planifiée pour la ${r.cl} sur ce cycle (onglet Planning)</div>
+    </div>`;
+    }
     if(r.missing){
       return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid #f0a500;opacity:0.85">
       <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${r.cl}</div>
