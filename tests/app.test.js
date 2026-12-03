@@ -10,9 +10,9 @@ after(async () => { await env.arreter(); });
 describe("Données synchronisées", () => {
   it("seules les clés EPS partent dans le cloud (jamais celles d'ASMB / General Manager)", async () => {
     const p = await env.page("index.html", { stockage: { "eps-v2": APP } });
-    const r = await p.evaluate((a) => ["eps-v2", "notes-" + a, "eleves-" + a, "genres-" + a, "seances-motif-" + a, "cycle-clos-" + a, "asmb_licences", "gm-club", "eps_api_key", "eps_v3"].map((k) => k + ":" + isEpsKey(k)), ANNEE);
+    const r = await p.evaluate((a) => ["eps-v2", "notes-" + a, "eleves-" + a, "genres-" + a, "seances-motif-" + a, "cycle-clos-" + a, "asmb_licences", "gm-club", "eps_api_key", "eps_v3", "apprcl-" + a].map((k) => k + ":" + isEpsKey(k)), ANNEE);
     assert.deepEqual(r.filter((x) => x.endsWith("true")).map((x) => x.split(":")[0]),
-      ["eps-v2", "notes-" + ANNEE, "eleves-" + ANNEE, "genres-" + ANNEE, "seances-motif-" + ANNEE, "cycle-clos-" + ANNEE]);
+      ["eps-v2", "notes-" + ANNEE, "eleves-" + ANNEE, "genres-" + ANNEE, "seances-motif-" + ANNEE, "cycle-clos-" + ANNEE, "eps_v3", "apprcl-" + ANNEE]);
   });
 });
 

@@ -3592,7 +3592,7 @@ let apprVersion='std';
 function setApprVersion(v){
   apprVersion=v;
   const f=document.getElementById('apprFrame');
-  if(f) f.setAttribute('src',(v==='ia'?'appreciations-ia.html':'appreciations.html')+'?v='+Date.now());
+  if(f){ f.addEventListener('load',()=>setTimeout(scheduleCloudSync,1500),{once:true}); f.setAttribute('src',(v==='ia'?'appreciations-ia.html':'appreciations.html')+'?v='+Date.now()); }
   document.getElementById('apprBtnStd').className='btn '+(v==='std'?'btn-teal':'btn-outline');
   document.getElementById('apprBtnIa').className='btn '+(v==='ia'?'btn-teal':'btn-outline');
 }
@@ -3843,7 +3843,7 @@ function installPWA(){
 // (donc aussi par l'app ASMB Basket etc.) — on ne prend/écrase QUE les clés EPS,
 // jamais tout le localStorage, pour ne jamais toucher aux données des autres apps.
 function isEpsKey(k){
-  return k===STORAGE_KEY || /^(creneaux|vacances|params|fiche-prog|fiche-seance|seances-cancel|seances-saut|semaine-calib|phase|effectifs|eleves|notes|seances-motif|cycle-clos|genres|vma|adapte|relais|basket|bad|fsuivi)-/.test(k);
+  return k===STORAGE_KEY || k==='eps_v3' || /^(apprcl|creneaux|vacances|params|fiche-prog|fiche-seance|seances-cancel|seances-saut|semaine-calib|phase|effectifs|eleves|notes|seances-motif|cycle-clos|genres|vma|adapte|relais|basket|bad|fsuivi)-/.test(k);
 }
 function exportAllData(){
   const data = {};
@@ -3909,7 +3909,18 @@ function pullFromCloudThenInit(){
       try{
         const data = JSON.parse(doc.data().blob);
         applyingFromCloud = true;
-        Object.keys(data).forEach(k=>{ if(isEpsKey(k)) localStorage.setItem(k, data[k]); });
+        Object.keys(data).forEach(k=>{
+          if(!isEpsKey(k)) return;
+          if(k==='eps_v3' && !localStorage.getItem('eps_v3-synchro')){
+            /* première synchro des appréciations : on fusionne avec ce qui existe déjà sur cet appareil */
+            try{
+              const loc=JSON.parse(localStorage.getItem('eps_v3')||'[]'), cl=JSON.parse(data[k]||'[]');
+              const ids=new Set(cl.map(x=>x.id));
+              localStorage.setItem(k, JSON.stringify(cl.concat(loc.filter(x=>!ids.has(x.id)))));
+            }catch(e){ localStorage.setItem(k, data[k]); }
+            localStorage.setItem('eps_v3-synchro','1');
+          } else localStorage.setItem(k, data[k]);
+        });
         applyingFromCloud = false;
       }catch(e){ console.warn('Données cloud invalides', e); }
     }

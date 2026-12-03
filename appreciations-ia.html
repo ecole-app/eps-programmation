@@ -314,7 +314,7 @@ var ppMatieres=[];
 var ppTone="encourageant";
 
 function DB(){try{return JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){return[];}}
-function dbS(d){localStorage.setItem(KEY,JSON.stringify(d));}
+function dbS(d){localStorage.setItem(KEY,JSON.stringify(d));try{if(window.parent&&window.parent!==window&&window.parent.scheduleCloudSync)window.parent.scheduleCloudSync();}catch(e){}}
 function trimAuto(){var m=new Date().getMonth()+1;return m>=9?"T1":m<=3?"T2":"T3";}
 function annee(){var n=new Date(),m=n.getMonth()+1,y=n.getFullYear();return m>=9?y+"-"+(y+1):(y-1)+"-"+y;}
 
