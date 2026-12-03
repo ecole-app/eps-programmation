@@ -340,3 +340,17 @@ describe("Difficultés techniques ≠ manque d'investissement", () => {
     for (const t of phrases) assert.doesNotMatch(t, /remobilis|engagement|implication|effort|volonté|investissement doit/i);
   });
 });
+
+describe("Appréciation de classe d'après les appréciations individuelles", () => {
+  it("tient compte des points à améliorer et des garçons", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "6e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "6e": ["Adam", "Bilal", "Chaïma", "Dina", "Eli", "Farid"] }, ["genres-" + ANNEE]: { "6e": { Adam: "M", Bilal: "M", Chaïma: "F", Dina: "F", Eli: "M", Farid: "M" } } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "6e"); await p.selectOption("#trim_sel", "T1");
+    const txt = ["Il perturbe, le bavardage nuit à la concentration.", "Il doit s'impliquer, l'investissement doit progresser.", "Élève investie et sérieuse.", "Élève appliquée.", "Le bavardage freine la progression.", "La concentration doit être renforcée."];
+    await p.evaluate((t) => { t.forEach((x, i) => { document.getElementById("cl-t" + i).value = x; clCompte(i); }); classePropose(); }, txt);
+    const r = await p.inputValue("#cl-cl-t");
+    assert.match(r, /garçons/);
+    assert.match(r, /bavardage/);
+    assert.doesNotMatch(r, /Très bon groupe|Poursuivez ainsi/);
+  });
+});

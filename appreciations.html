@@ -1041,21 +1041,41 @@ function classeStats(cl,tr){
   var moy=m.reduce(function(a,b){return a+b;},0)/m.length;
   return {moy:Math.round(moy*10)/10,n:m.length,haut:m.filter(function(x){return x>=14;}).length,bas:m.filter(function(x){return x<8;}).length,abs:abs,tot:L.length};
 }
+// Lit les appréciations individuelles (celles de la liste) : élèves en difficulté, points récurrents, répartition garçons/filles.
+function classeLecture(cl){
+  var L=elevesDeClasse(cl),NEGW=/(doit|doivent|à améliorer|insuffisan|manque|lacune|difficult|pénalis|perturb|bavard|irrégul|est attendu|sont attendus|remobilis|à consolider|à développer|à combler|freine|nuit|nuisent)/i;
+  var TH=[["l'investissement",/investissement|implication|engagement|remobilis|efforts?\b/i],["le bavardage",/bavard/i],["la concentration",/concentration|attention/i],["le comportement",/comportement|perturb|attitude|respect/i],["la maîtrise technique",/technique|lacunes|bases/i],["la régularité",/irrégul|régularité|constance/i],["les absences",/absen/i]];
+  var r={n:0,neg:0,th:{},g:{M:0,F:0},gneg:{M:0,F:0},pos:0};
+  L.forEach(function(nom,i){
+    var t=document.getElementById("cl-t"+i),tx=t?t.value:"";if(!tx.trim())return;
+    var g=genreDe(cl,nom)||"M";r.n++;r.g[g]++;
+    if(NEGW.test(tx)){r.neg++;r.gneg[g]++;TH.forEach(function(h){if(h[1].test(tx))r.th[h[0]]=(r.th[h[0]]||0)+1;});}else r.pos++;
+  });
+  return r;
+}
 function classePropose(autre){
-  var cl=document.getElementById("classe").value,tr=trimCourant(),st=classeStats(cl,tr),t=document.getElementById("cl-cl-t");
-  if(!st){t.value="Classe sans note ce trimestre : appréciation à compléter.";classeCompte();return;}
-  var pick=function(a){return a[Math.floor(Math.random()*a.length)];},m=st.moy,o=[];
-  if(m>=14)o=["Très bon groupe, investi et motivé, qui progresse avec sérieux.","Classe très dynamique et appliquée : de très bons résultats d'ensemble."];
-  else if(m>=12)o=["Bon groupe, impliqué dans les séances, aux résultats satisfaisants.","Classe agréable et investie : de bons résultats dans l'ensemble."];
-  else if(m>=10)o=["Groupe correct, qui s'implique de façon inégale selon les activités.","Résultats corrects mais une implication encore irrégulière dans la classe."];
-  else if(m>=8)o=["Groupe fragile : l'investissement et le sérieux doivent progresser.","Résultats justes : il faut plus de régularité et d'engagement dans les séances."];
-  else o=["Résultats insuffisants : la classe doit s'investir davantage et respecter les consignes.","Groupe peu investi ce trimestre : un net effort est attendu."];
-  var ph=pick(o);
-  if(st.bas>=Math.max(3,Math.round(st.n*0.25)))ph+=" Quelques élèves restent en difficulté et doivent se mobiliser.";
-  else if(st.haut>=Math.max(3,Math.round(st.n*0.4)))ph+=" Plusieurs élèves se distinguent par leur investissement.";
-  if(st.abs>=Math.max(3,Math.round(st.tot*0.2)))ph+=" Attention aux absences, qui pénalisent la progression.";
-  ph+=m>=12?" Poursuivez ainsi.":" Courage pour la suite.";
-  if(ph.length>MAX_APPR)ph=ph.replace(/ (Poursuivez ainsi|Courage pour la suite)\./,"");
+  var cl=document.getElementById("classe").value,tr=trimCourant(),st=classeStats(cl,tr),lec=classeLecture(cl),t=document.getElementById("cl-cl-t");
+  var pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+  if(!lec.n){t.value="Aucune appréciation individuelle : appréciation de classe à compléter.";classeCompte();return;}
+  var part=lec.neg/lec.n,m=st?st.moy:null,ph="";
+  if(part<0.2)ph=pick(m!=null&&m>=14?["Très bon groupe, investi et motivé, qui progresse avec sérieux.","Classe très dynamique et appliquée : de très bons résultats d'ensemble."]:["Bon groupe, impliqué dans les séances, aux résultats satisfaisants.","Classe agréable et investie : de bons résultats dans l'ensemble."]);
+  else if(part<0.4)ph=pick(["Groupe globalement correct mais hétérogène : certains élèves sont très investis, d'autres doivent progresser.","Classe aux résultats contrastés : une partie du groupe s'implique, l'autre reste en retrait."]);
+  else if(part<0.6)ph=pick(["Groupe en demi-teinte : près de la moitié de la classe a des points importants à améliorer.","Classe inégale : de nombreux élèves ont encore des progrès à faire."]);
+  else ph=pick(["Résultats insuffisants pour une grande partie de la classe : des progrès sont attendus.","Groupe en difficulté : la majorité des élèves a des points importants à améliorer."]);
+  // points récurrents (au moins 2 élèves)
+  var th=Object.keys(lec.th).filter(function(k){return lec.th[k]>=2;}).sort(function(a,b){return lec.th[b]-lec.th[a];}).slice(0,2);
+  if(part>=0.2&&th.length)ph+=" À travailler : "+th.join(" et ")+".";
+  // garçons / filles : si les difficultés sont concentrées sur un genre
+  if(part>=0.2&&lec.neg>=3){
+    var mg=lec.gneg.M/lec.neg,fg=lec.gneg.F/lec.neg;
+    if(mg>=0.7&&lec.g.M>0&&lec.gneg.M/lec.g.M>lec.gneg.F/Math.max(1,lec.g.F)+0.2)ph+=" Ces difficultés concernent surtout les garçons.";
+    else if(fg>=0.7&&lec.g.F>0&&lec.gneg.F/lec.g.F>lec.gneg.M/Math.max(1,lec.g.M)+0.2)ph+=" Ces difficultés concernent surtout les filles.";
+  }
+  if(part<0.2&&st&&st.haut>=Math.max(3,Math.round(st.n*0.4)))ph+=" Plusieurs élèves se distinguent par leur investissement.";
+  if(st&&st.abs>=Math.max(3,Math.round(st.tot*0.2)))ph+=" Les absences pénalisent la progression.";
+  var fin=part>=0.4?" Un effort collectif est attendu au prochain trimestre.":part>=0.2?" Un effort de tous est attendu.":" Poursuivez ainsi.";
+  if((ph+fin).length<=MAX_APPR)ph+=fin;
+  while(ph.length>MAX_APPR&&ph.lastIndexOf(". ")>20)ph=ph.slice(0,ph.lastIndexOf(". ")+1);
   t.value=ph;classeCompte();
 }
 function classeCompte(){var t=document.getElementById("cl-cl-t"),c=document.getElementById("cl-cl-c");if(t&&c)c.textContent=t.value.length?t.value.length+"/"+MAX_APPR:"";}
