@@ -1420,6 +1420,7 @@ a.da-card{text-decoration:none;color:inherit;margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="baremes-data.js"></script>
 <script src="fiche-suivi.js"></script>
+<script src="participation.js"></script>
 <script src="relais.js"></script>
 <script src="basket.js"></script>
 <script src="badminton.js"></script>
@@ -3843,7 +3844,7 @@ function installPWA(){
 // (donc aussi par l'app ASMB Basket etc.) — on ne prend/écrase QUE les clés EPS,
 // jamais tout le localStorage, pour ne jamais toucher aux données des autres apps.
 function isEpsKey(k){
-  return k===STORAGE_KEY || k==='eps_v3' || /^(apprcl|creneaux|vacances|params|fiche-prog|fiche-seance|seances-cancel|seances-saut|semaine-calib|phase|effectifs|eleves|notes|seances-motif|cycle-clos|genres|vma|adapte|relais|basket|bad|fsuivi)-/.test(k);
+  return k===STORAGE_KEY || k==='eps_v3' || /^(particip|apprcl|creneaux|vacances|params|fiche-prog|fiche-seance|seances-cancel|seances-saut|semaine-calib|phase|effectifs|eleves|notes|seances-motif|cycle-clos|genres|vma|adapte|relais|basket|bad|fsuivi)-/.test(k);
 }
 function exportAllData(){
   const data = {};
@@ -4661,6 +4662,7 @@ function renderAujourdhui(){
       <div style="font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;color:${col};margin-bottom:3px">${s.titre}</div>
       <div style="font-size:0.78rem;line-height:1.5;color:var(--text)">${s.contenu}</div>
       ${s.obs?`<div style="font-size:0.72rem;line-height:1.45;color:var(--muted);margin-top:4px">👀 Observateurs : ${s.obs}</div>`:''}
+      ${r.cl==='3e'?boutonParticip(r.itemKey,s.num,r.item.apsa):''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:0.7rem">
         <button onclick="openSeanceAction('report','${r.itemKey}','${s.key}','${r.cl} — ${r.item.apsa.replace(/'/g,"\\'")}')" style="background:#fff;border:1.5px solid #f0a500;color:#b97a00;border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">⏭️ Reporter la séance</button>
         <button onclick="openSeanceAction('clos','${r.itemKey}','','${r.cl} — ${r.item.apsa.replace(/'/g,"\\'")}')" style="background:#fff;border:1.5px solid #2d6a4f;color:#2d6a4f;border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">✅ Clôturer le cycle</button>
@@ -4671,6 +4673,42 @@ function renderAujourdhui(){
     </div>`;
   }).join('');
 }
+
+// ═══ PARTICIPATION EN COURS (3e) : une note sur 4 par élève à la fin de chaque séance, NN = non noté ═══
+let partCtx=null;
+function partListe(){ return (getEleves(currentYear)['3e']||[]).slice(); }
+function boutonParticip(itemKey,num,apsa){
+  const liste=partListe(), d=PART.lire(currentYear), nb=Object.keys((d[itemKey]||{})[num]||{}).length;
+  const txt=!liste.length?'Ajoute d\'abord la liste des 3e (onglet Élèves)':nb?nb+'/'+liste.length+' élèves notés':'à faire en fin de séance';
+  return `<button onclick="openParticip('${itemKey}',${num},'${apsa.replace(/'/g,"\\'")}')" style="display:block;width:100%;margin-top:0.7rem;background:#fff;border:1.5px solid var(--teal);color:var(--teal);border-radius:8px;padding:8px 12px;font-size:0.8rem;font-weight:700;cursor:pointer;text-align:left">✍️ Participation de la séance <span style="font-weight:600;color:var(--muted)">· ${txt}</span></button>`;
+}
+function openParticip(itemKey,num,apsa){
+  partCtx={itemKey,num,apsa,sid:slugSport(apsa)};
+  document.getElementById('ptTitle').textContent='✍️ Fin de séance '+num+' · 3e · '+apsa;
+  renderParticip();
+  document.getElementById('modalParticip').classList.add('open');
+  hideSidebarBtn();
+}
+function renderParticip(){
+  const c=partCtx; if(!c) return;
+  const liste=partListe(), d=PART.lire(currentYear), cur=((d[c.itemKey]||{})[c.num])||{};
+  const box=document.getElementById('ptListe');
+  if(!liste.length){ box.innerHTML='<div style="font-size:0.82rem;color:var(--muted)">Aucun élève dans la liste des 3e (Élèves).</div>'; return; }
+  const bt=(nom,val,lbl)=>{ const on=cur[nom]===val; return `<button onclick="noterPart(${JSON.stringify(nom).replace(/"/g,'&quot;')},${typeof val==='number'?val:"'NN'"})" style="flex:1;min-width:34px;padding:9px 0;border-radius:8px;border:1.5px solid ${on?'var(--teal)':'#cfd8d6'};background:${on?'var(--teal)':'#fff'};color:${on?'#fff':'var(--text)'};font-weight:700;font-size:0.85rem;cursor:pointer">${lbl}</button>`; };
+  box.innerHTML=liste.map(nom=>{
+    const r=PART.resume(currentYear,c.sid,nom);
+    return `<div style="padding:8px 0;border-bottom:1px solid #e6ebea"><div style="display:flex;justify-content:space-between;gap:8px;font-size:0.86rem;font-weight:700;margin-bottom:5px"><span>${nom}</span><span style="font-weight:600;color:var(--muted);font-size:0.74rem">moy. ${PART.fmt(r.moy)}${r.moy===null?'':' / 4'}</span></div><div style="display:flex;gap:5px">${[0,1,2,3,4].map(v=>bt(nom,v,v)).join('')}${bt(nom,'NN','NN')}</div></div>`;
+  }).join('');
+  const nb=liste.filter(n=>cur[n]!==undefined).length;
+  document.getElementById('ptCompte').textContent=nb+' / '+liste.length+' notés';
+}
+function noterPart(nom,val){
+  const c=partCtx; if(!c) return;
+  const d=PART.lire(currentYear), cur=(((d[c.itemKey]||{})[c.num])||{})[nom];
+  PART.noter(currentYear,c.itemKey,c.num,nom,cur===val?null:val); // un second clic efface
+  renderParticip();
+}
+function fermerParticip(){ closeModal('modalParticip'); partCtx=null; renderAujourdhui(); }
 
 // ═══ FICHE DE PRÉPARATION DE SÉANCE (modale téléchargeable) ═══
 let currentSeanceKey = null;
@@ -4911,6 +4949,21 @@ document.addEventListener('click',e=>{
   </div>
 </div>
 
+
+<!-- MODALE PARTICIPATION (3e) -->
+<div class="modal-overlay" id="modalParticip">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title" id="ptTitle"></div>
+      <button class="icon-btn" onclick="fermerParticip()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;line-height:1.5">Note sur 4 de la participation en cours. NN = non noté (ignoré dans la moyenne). Un second clic efface. La moyenne des séances compte pour 4 pts dans le barème final de la 3e.</div>
+      <div id="ptListe"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;gap:10px"><span id="ptCompte" style="font-size:0.8rem;color:var(--muted)"></span><button class="btn btn-teal" onclick="fermerParticip()">✓ Terminé</button></div>
+    </div>
+  </div>
+</div>
 
 <!-- MODALE ACTION SÉANCE (reporter / clôturer) -->
 <div class="modal-overlay" id="modalSeanceAction">

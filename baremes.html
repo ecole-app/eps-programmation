@@ -241,6 +241,7 @@ tr:last-child td{border-bottom:none}
 <script src="baremes-data.js"></script>
 <script src="bareme-auto.js"></script>
 <script src="fiche-suivi.js"></script>
+<script src="participation.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════
 // DONNÉES — 15 SPORTS × 2 CYCLES
@@ -354,6 +355,24 @@ function computeTotal(criteres, scores) {
 }
 
 function maxTotal(criteres) { return criteres.reduce((s,c)=>s+c.max,0); }
+// ── 3e : note de participation en cours (saisie en fin de séance, onglet Aujourd'hui) ──
+// « Engagement » est remplacé par la participation ; les autres critères sont ramenés sur 16, la participation compte sur 4.
+function est3e(cyc){ return cyc==='c4' && currentClasse==='3e'; }
+function critsSaisie(sid,cyc){ var c=SPORTS.find(x=>x.id===sid)[cyc].criteres; return est3e(cyc)?c.filter(x=>x.id!=='engage'):c; }
+function totalEleve(sid,cyc,prenom,sc){
+  var sp=SPORTS.find(x=>x.id===sid), cr=sp[cyc].criteres;
+  if(!est3e(cyc)) return {total:computeTotal(cr,sc), max:maxTotal(cr)};
+  return PART.total3e(computeTotal, cr, sc, PART.moyenne(anneeCourante(),sid,prenom));
+}
+function majParticipation(sid,cyc){
+  var el=document.getElementById(sid+'-'+cyc+'-part'); if(!el) return;
+  if(!est3e(cyc)){ el.style.display='none'; return; }
+  el.style.display='block';
+  var inp=document.getElementById(sid+'-'+cyc+'-prenom'), nom=resoudrePrenom(cyc, inp?inp.value:'');
+  if(!nom){ el.innerHTML='👥 <b>Participation en cours</b> <span style="color:var(--muted)">compte pour 4 pts · saisie en fin de séance (onglet Aujourd\'hui)</span>'; return; }
+  var r=PART.resume(anneeCourante(),sid,nom);
+  el.innerHTML='👥 <b>Participation en cours</b> : '+(r.moy===null?'<b>non notée</b> (le reste est ramené sur 20)':'<b>'+PART.fmt(r.moy)+' / 4</b>')+(r.n?' <span style="color:var(--muted)">(séances : '+r.detail+')</span>':'');
+}
 function caColor(ca) { return {CA1:'#e85d04',CA2:'#2d6a4f',CA3:'#7209b7',CA4:'#0e7c7b'}[ca]||'#888'; }
 
 // ═══════════════════════════════════════════════════════
@@ -559,6 +578,7 @@ function buildPanelHTML(s) {
           <datalist id="${s.id}-${cyc}-noms" data-cyc="${cyc}"></datalist>
           <div id="${s.id}-${cyc}-adapte" hidden style="margin-top:8px;background:rgba(217,138,0,.16);color:#8a5200;border-radius:9px;padding:8px 11px;font-size:.82rem;font-weight:700">♿ Barème adapté pour cet élève (PAI/PAP)</div>
           ${saisieCriteres}
+          <div id="${s.id}-${cyc}-part" style="display:none;margin-top:10px;background:rgba(14,124,123,.1);border-radius:9px;padding:9px 12px;font-size:.84rem;line-height:1.45"></div>
           <div class="divider"></div>
           <div class="total-row">
             <span class="total-lbl">Total</span>
@@ -616,6 +636,12 @@ function majNiveau(){
       cd.criteres.forEach(function(c){ var h=document.getElementById(s.id+'-'+cyc+'-hint-'+c.id); if(h) h.textContent=c.hint||''; });
       var cr=document.getElementById(s.id+'-'+cyc+'-criteres'); if(cr) cr.innerHTML=detailCriteres(cd);
     });
+  });
+  SPORTS.forEach(function(s){
+    var h=document.getElementById(s.id+'-c4-hint-engage'), b=h&&h.closest('.critere');
+    if(b) b.style.display=currentClasse==='3e'?'none':'';
+    var t=document.getElementById(s.id+'-c4-total'); if(t&&currentCycle==='c4') updateTotal(s,'c4');
+    majParticipation(s.id,'c4');
   });
   majTerrains();
 }
@@ -692,17 +718,19 @@ function updateTotal(sport, cyc) {
       if(el) el.textContent=sub;
     }
   });
-  const all=sport[cyc].criteres.every(c=>{
+  const all=critsSaisie(sport.id,cyc).every(c=>{
     if(c.sous) return c.sous.every(s=>sc[c.id+'_'+s.id]!==null);
     return sc[c.id]!==null;
   });
+  const mxT=est3e(cyc)?20:maxTotal(sport[cyc].criteres);
   if(all){
-    const t=computeTotal(sport[cyc].criteres,sc);
-    const mxT=maxTotal(sport[cyc].criteres);
+    const inp=document.getElementById(`${sport.id}-${cyc}-prenom`);
+    const t=totalEleve(sport.id,cyc,resoudrePrenom(cyc,inp?inp.value:''),sc).total;
     document.getElementById(`${sport.id}-${cyc}-total`).innerHTML=t+`<span> / ${mxT}</span>`;
   } else {
-    document.getElementById(`${sport.id}-${cyc}-total`).innerHTML=`—<span> / ${maxTotal(sport[cyc].criteres)}</span>`;
+    document.getElementById(`${sport.id}-${cyc}-total`).innerHTML=`—<span> / ${mxT}</span>`;
   }
+  majParticipation(sport.id,cyc);
   checkReady(sport.id, cyc);
 }
 
@@ -751,7 +779,7 @@ function checkReady(sid, cyc) {
   const sport=SPORTS.find(s=>s.id===sid);
   const sc=state[sid][cyc].scores;
   const prenomOk=(document.getElementById(`${sid}-${cyc}-prenom`)?.value.trim().length>0);
-  const allFilled=sport[cyc].criteres.every(c=>{
+  const allFilled=critsSaisie(sid,cyc).every(c=>{
     if(c.sous) return c.sous.every(s=>sc[c.id+'_'+s.id]!==null);
     return sc[c.id]!==null;
   });
@@ -763,6 +791,7 @@ function checkReady(sid, cyc) {
   const sp=ADAPTE_SPEC[sid+'|'+cyc];
   if(sp) Object.keys(sp.hints).forEach(function(cid){ var h=document.getElementById(`${sid}-${cyc}-hint-${cid}`); if(h){ if(h.dataset.orig===undefined) h.dataset.orig=h.textContent; h.textContent=ada?sp.hints[cid]:h.dataset.orig; } });
   ['abs','nn'].forEach(function(k){ var b=document.getElementById(sid+'-'+cyc+'-'+k); if(b) b.disabled=!prenomOk; });
+  majParticipation(sid,cyc);
 }
 // Numéro dans la liste de la classe : « 7 » → 7e élève de la liste (son nom si la liste est remplie, sinon « Élève 7 »).
 function clDeCyc(cyc){ return cyc==='c3'?'6e':currentClasse; }
@@ -802,8 +831,7 @@ function valider(sid, cyc) {
   const prenom=resoudrePrenom(cyc,document.getElementById(`${sid}-${cyc}-prenom`).value);
   const sc=state[sid][cyc].scores;
   const scoresCopy={...sc};
-  const total=computeTotal(sport[cyc].criteres, scoresCopy);
-  const mxT=maxTotal(sport[cyc].criteres);
+  const tt=totalEleve(sid,cyc,prenom,scoresCopy), total=tt.total, mxT=tt.max;
   const ex=state[sid][cyc].eleves.findIndex(x=>x.prenom===prenom);
   const ne={prenom, scores:scoresCopy, total, max:mxT}; if(state[sid][cyc].mesures&&Object.keys(state[sid][cyc].mesures).length) ne.mesures={...state[sid][cyc].mesures};
   if(ex>=0) state[sid][cyc].eleves[ex]=ne; else state[sid][cyc].eleves.push(ne);
@@ -836,9 +864,10 @@ function renderListe(sid, cyc) {
   nb.textContent=eleves.length;
   section.style.display=eleves.length>0?'block':'none';
   exp.style.display=eleves.length>0?'block':'none';
-  const keys=allKeys(sport[cyc].criteres);
+  const keys=allKeys(critsSaisie(sid,cyc));
   eleves.forEach((e,i)=>{
-    const detail=keys.slice(0,4).map(k=>{
+    if(est3e(cyc) && !e.statut && e.scores){ const tt=totalEleve(sid,cyc,e.prenom,e.scores); e.total=tt.total; e.max=tt.max; }
+    const detail=(est3e(cyc)&&!e.statut?(function(){var r=PART.resume(anneeCourante(),sid,e.prenom); return 'Particip. '+(r.moy===null?'NN':PART.fmt(r.moy)+'/4')+' · ';})():'')+keys.slice(0,4).map(k=>{
       const lbl=k.label.replace(/^[^\wÀ-ÿ]*/,'').split(' ').slice(0,2).join(' ');
       return lbl+' '+fmtSc(e.scores[k.key])+'/'+k.max;
     }).join(' · ');
@@ -880,7 +909,7 @@ function resetSport(sid, cyc) {
   Object.keys(sc).forEach(k=>sc[k]=null);
   const block=document.getElementById(`${sid}-${cyc}-block`);
   block.querySelectorAll('.pts-btn').forEach(b=>b.classList.remove('sel'));
-  const mxT=maxTotal(sport[cyc].criteres);
+  const mxT=est3e(cyc)?20:maxTotal(sport[cyc].criteres);
   document.getElementById(`${sid}-${cyc}-total`).innerHTML=`—<span> / ${mxT}</span>`;
   sport[cyc].criteres.forEach(c=>{
     if(c.sous){ const el=document.getElementById(`${sid}-${cyc}-run-${c.id}`); if(el) el.textContent='0'; }
@@ -932,7 +961,7 @@ function saveEdit(){
   const sport=SPORTS.find(s=>s.id===editSportId);
   const e=state[editSportId][editCycle].eleves[editIdx];
   Object.assign(e.scores, modalState);
-  e.total=computeTotal(sport[editCycle].criteres, e.scores);
+  e.total=totalEleve(sport.id,editCycle,e.prenom,e.scores).total;
   delete e.statut;
   renderListe(editSportId, editCycle);
   saveNotes();
@@ -1005,7 +1034,7 @@ function refreshHomeCard(sid) {
 function imprimer(sid, cyc) {
   const sport=SPORTS.find(s=>s.id===sid);
   const eleves=state[sid][cyc].eleves;
-  const keys=allKeys(sport[cyc].criteres);
+  const keys=allKeys(critsSaisie(sid,cyc));
   const cycLabel=(cyc==='c3'?'Cycle 3':'Cycle 4')+' — '+currentClasse;
   let html=`<html><head><meta charset="UTF-8"><title>${sport.nom} ${cycLabel}</title>
   <style>body{font-family:sans-serif;padding:20px}h2{color:#0e7c7b;margin-bottom:14px;font-size:16px}
@@ -1018,7 +1047,7 @@ function imprimer(sid, cyc) {
     const lbl=k.label.replace(/^[^\wÀ-ÿ]*/,'').split(' ').slice(0,2).join(' ');
     html+=`<th>${lbl} /${k.max}</th>`;
   });
-  html+=`<th>Total /${maxTotal(sport[cyc].criteres)}</th></tr>`;
+  html+=`<th>Total /${est3e(cyc)?20:maxTotal(sport[cyc].criteres)}</th></tr>`;
   eleves.forEach(e=>{
     html+=`<tr><td>${e.prenom}</td>`;
     keys.forEach(k=>{ html+=`<td>${e.statut?'':fmtSc(e.scores[k.key])}</td>`; });
@@ -1145,7 +1174,7 @@ function sauverCourant(sid,cyc){
   const rempli=cles.filter(k=>sc[k]!==null).length;
   const eleves=state[sid][cyc].eleves, ex=eleves.findIndex(x=>x.prenom===prenom);
   if(rempli>0){ // au moins une note : l'élève reste dans la liste (même incomplet)
-    const copie={...sc}, total=computeTotal(sport[cyc].criteres,copie), max=maxTotal(sport[cyc].criteres);
+    const copie={...sc}, tt=totalEleve(sid,cyc,prenom,copie), total=tt.total, max=tt.max;
     const e={prenom,scores:copie,total,max}; if(state[sid][cyc].mesures&&Object.keys(state[sid][cyc].mesures).length) e.mesures={...state[sid][cyc].mesures};
     if(ex>=0) eleves[ex]=e; else eleves.push(e);
     delete brouillons[bk][prenom];
@@ -1198,7 +1227,7 @@ function chargerNotes(sid,cyc,nom){
   const sc=state[sid][cyc].scores;
   Object.keys(sc).forEach(k=>{ sc[k]=null; });
   document.getElementById(`${sid}-${cyc}-block`).querySelectorAll('.pts-btn').forEach(b=>b.classList.remove('sel'));
-  if(!e){ afficherMesures(sid,cyc,{}); document.getElementById(`${sid}-${cyc}-total`).innerHTML='—<span> / '+maxTotal(sport[cyc].criteres)+'</span>'; return; }
+  if(!e){ afficherMesures(sid,cyc,{}); document.getElementById(`${sid}-${cyc}-total`).innerHTML='—<span> / '+(est3e(cyc)?20:maxTotal(sport[cyc].criteres))+'</span>'; majParticipation(sid,cyc); return; }
   Object.keys(e.scores).forEach(k=>{
     const v=e.scores[k]; if(!(k in sc)||v===null||v===undefined) return;
     sc[k]=v;

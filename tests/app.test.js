@@ -61,3 +61,23 @@ describe("Onglets intégrés", () => {
     assert.deepEqual(p.erreurs, []);
   });
 });
+
+describe("Participation de la séance (3e)", () => {
+  it("saisie 0–4 / NN en fin de séance, enregistrée et effaçable", async () => {
+    const p = await env.page("index.html", { stockage: { "eps-v2": APP, ["eleves-" + ANNEE]: JSON.stringify({ "3e": ["Adam", "Lina"] }) } });
+    const k = ANNEE + "_P2_3e_0_relais";
+    await p.evaluate((k) => { openParticip(k, 2, "Relais"); }, k);
+    assert.equal(await p.isVisible("#modalParticip"), true);
+    await p.evaluate(() => { noterPart("Adam", 3); noterPart("Lina", "NN"); });
+    let d = await p.evaluate((a) => PART.lire(a), ANNEE);
+    assert.deepEqual(d[k][2], { Adam: 3, Lina: "NN" });
+    await p.evaluate(() => noterPart("Adam", 3)); // second clic = effacé
+    d = await p.evaluate((a) => PART.lire(a), ANNEE);
+    assert.deepEqual(d[k][2], { Lina: "NN" });
+    assert.match(await p.textContent("#ptCompte"), /1 \/ 2 notés/);
+  });
+  it("les notes de participation partent dans le cloud", async () => {
+    const p = await env.page("index.html", { stockage: { "eps-v2": APP } });
+    assert.equal(await p.evaluate((a) => isEpsKey("particip-" + a), ANNEE), true);
+  });
+});

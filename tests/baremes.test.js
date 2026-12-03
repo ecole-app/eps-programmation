@@ -254,3 +254,54 @@ describe("Course longue : projet = distance / VMA", () => {
     assert.match(await p.textContent("#course-longue-c3-res-projet"), /4 pts/);
   });
 });
+
+describe("Participation en cours (3e)", () => {
+  const cle = "particip-" + ANNEE;
+  const part = { [`${ANNEE}_P2_3e_0_relais`]: { 1: { Adam: 3, Zoe: "NN" }, 2: { Adam: 4 }, 3: { Adam: 3 } } };
+  const stockage = { ["eleves-" + ANNEE]: JSON.stringify({ "3e": ["Adam", "Zoe", "Lina"] }), [cle]: JSON.stringify(part) };
+  it("moyenne des séances notées, NN ignoré", async () => {
+    const p = await env.page("baremes.html", { stockage });
+    const r = await p.evaluate((a) => [PART.moyenne(a, "relais", "Adam"), PART.moyenne(a, "relais", "Zoe"), PART.moyenne(a, "relais", "Lina")], ANNEE);
+    assert.ok(Math.abs(r[0] - 10 / 3) < 1e-9);
+    assert.equal(r[1], null);
+    assert.equal(r[2], null);
+  });
+  it("3e relais : engagement remplacé par la participation sur 4, total sur 20", async () => {
+    const p = await env.page("baremes.html", { stockage });
+    const r = await p.evaluate((a) => {
+      setClasse("3e");
+      const cr = SPORTS.find((x) => x.id === "relais").c4.criteres;
+      const sc = { temps: 6, passage_p1: 2, passage_p2: 2, passage_p3: 2, engage: null, regul: 4 };
+      return [totalEleve("relais", "c4", "Adam", sc), totalEleve("relais", "c4", "Zoe", sc), est3e("c4")];
+    }, ANNEE);
+    assert.deepEqual(r[0], { total: 19.5, max: 20 }); // 16 + 3,33 → 19,5
+    assert.deepEqual(r[1], { total: 20, max: 20 }); // aucune participation notée : le reste est ramené sur 20
+    assert.equal(r[2], true);
+  });
+  it("autre sport en 3e : les critères sont ramenés sur 16, plus la participation", async () => {
+    const p = await env.page("baremes.html", { stockage });
+    const t = await p.evaluate(() => {
+      setClasse("3e");
+      const cr = SPORTS.find((x) => x.id === "basket").c4.criteres; // 5 + 8 + 4 + 3
+      const sc = { perf: 5, jeu_dem: 3, jeu_pass: 3, jeu_esp: 2, arb: 4, def: 3 };
+      return totalEleve("basket", "c4", "Lina", sc);
+    });
+    assert.deepEqual(t, { total: 20, max: 20 });
+    const t2 = await p.evaluate(() => totalEleve("basket", "c4", "Lina", { perf: 2.5, jeu_dem: 1.5, jeu_pass: 1.5, jeu_esp: 1, arb: 2, def: 1.5 })); // moitié = 10/20
+    assert.deepEqual(t2, { total: 10, max: 20 });
+  });
+  it("hors 3e : le barème ne change pas (engagement conservé, /20)", async () => {
+    const p = await env.page("baremes.html", { stockage });
+    const t = await p.evaluate(() => { setClasse("4e"); return [est3e("c4"), totalEleve("relais", "c4", "Adam", { temps: 6, passage_p1: 2, passage_p2: 2, passage_p3: 2, engage: 4, regul: 4 })]; });
+    assert.equal(t[0], false);
+    assert.deepEqual(t[1], { total: 20, max: 20 });
+  });
+  it("saisie 3e relais : plus de critère engagement, participation affichée", async () => {
+    const p = await env.page("baremes.html", { stockage });
+    await p.evaluate(() => { setClasse("3e"); showPanel("relais"); });
+    assert.equal(await p.isVisible("#relais-c4-hint-engage"), false);
+    await p.evaluate(() => choisirEleve("relais", "c4", "Adam"));
+    const txt = await p.textContent("#relais-c4-part");
+    assert.match(txt, /3,3 \/ 4/);
+  });
+});
