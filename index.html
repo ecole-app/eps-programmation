@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>
 // Taille d'affichage : réglage manuel (Plus → Taille) ; sinon, sur téléphone en page trop large, on agrandit automatiquement.
 // Le calcul est refait au chargement, au retour dans l'appli et à chaque changement de taille : au tout premier affichage la largeur n'est pas toujours connue.
@@ -338,7 +338,11 @@ header{background:var(--teal-d);color:#fff;padding:0 1.25rem;display:flex;align-
 ══════════════════════════════════════ */
 @media (max-width: 768px), (max-device-width: 768px) {
 
-  html, body { overflow-x: clip; width: 100%; }
+  html, body { overflow-x: clip; width: 100%; touch-action: pan-y; overscroll-behavior-x: none; }
+  body { min-height: 100dvh; }
+  .app { min-height: calc(100dvh - 58px); }
+  .nav-tabs, .grid-wrap, .prog-filter { touch-action: pan-x pan-y; }
+  select, input, textarea { max-width: 100%; }
 
   /* ── Header ── */
   header {
@@ -4667,7 +4671,7 @@ function renderAujourdhui(){
         <button onclick="openSeanceAction('report','${r.itemKey}','${s.key}','${r.cl} — ${r.item.apsa.replace(/'/g,"\\'")}')" style="background:#fff;border:1.5px solid #f0a500;color:#b97a00;border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">⏭️ Reporter la séance</button>
         <button onclick="openSeanceAction('clos','${r.itemKey}','','${r.cl} — ${r.item.apsa.replace(/'/g,"\\'")}')" style="background:#fff;border:1.5px solid #2d6a4f;color:#2d6a4f;border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">✅ Clôturer le cycle</button>
       </div>
-      ${(r.suite&&r.suite.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:0.6rem"><span style="font-size:0.74rem;font-weight:700;color:var(--muted)">⏩ Passer à :</span><select id="saut_${r.key}" style="flex:1;min-width:150px;padding:6px;font-size:0.8rem;border-radius:8px">${r.suite.map(([n,t])=>`<option value="${n}">${n} · ${String(t).slice(0,40)}</option>`).join('')}</select><button onclick="sauterVers('${r.itemKey}',${s.num},'saut_${r.key}')" style="background:#fff;border:1.5px solid ${col};color:${col};border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">Aller</button></div>`:''}
+      ${(r.suite&&r.suite.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:0.6rem"><span style="font-size:0.74rem;font-weight:700;color:var(--muted)">⏩ Passer à :</span><select id="saut_${r.key}" style="flex:1 1 120px;min-width:0;max-width:100%;padding:6px;font-size:0.8rem;border-radius:8px">${r.suite.map(([n,t])=>`<option value="${n}">${n} · ${String(t).slice(0,40)}</option>`).join('')}</select><button onclick="sauterVers('${r.itemKey}',${s.num},'saut_${r.key}')" style="background:#fff;border:1.5px solid ${col};color:${col};border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">Aller</button></div>`:''}
       ${(r.avant&&r.avant.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:0.6rem"><span style="font-size:0.74rem;font-weight:700;color:var(--muted)">↩️ Revenir à :</span><select id="retour_${r.key}" style="flex:1;min-width:150px;padding:6px;font-size:0.8rem;border-radius:8px">${r.avant.slice().reverse().map(([n,t])=>`<option value="${n}">${n} · ${String(t).slice(0,40)}</option>`).join('')}</select><button onclick="revenirVers('${r.itemKey}',${s.num},'retour_${r.key}')" style="background:#fff;border:1.5px solid ${col};color:${col};border-radius:8px;padding:6px 12px;font-size:0.74rem;font-weight:700;cursor:pointer">Aller</button></div>`:''}
       ${r.hasAlternance ? `<div style="margin-top:0.6rem"><a href="javascript:void(0)" onclick="toggleAujourdhuiPhase('${r.cycle.id}','${r.cl}')" style="font-size:0.7rem;color:var(--muted);text-decoration:underline">🔀 La ${r.cl} n'a pas cours cette semaine ? Corriger l'alternance</a></div>` : ''}
     </div>`;
