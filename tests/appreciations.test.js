@@ -332,3 +332,11 @@ describe("Appréciation de la classe", () => {
     assert.equal(await p.inputValue("#cl-cl-t"), "Classe sympa.");
   });
 });
+
+describe("Difficultés techniques ≠ manque d'investissement", () => {
+  it("la phrase ne parle ni d'engagement ni de remobilisation", async () => {
+    const p = await env.page("appreciations.html", {});
+    const phrases = await p.evaluate(() => { const o = []; for (let r = 0; r < 6; r++) { sel = { diff_tech: "neg" }; o.push(genPhrase(["diff_tech"], false, "Il", "il", "EPS", r)); sel = { investi: "pos", diff_tech: "neg" }; o.push(genPhrase(["investi", "diff_tech"], true, "Elle", "elle", "EPS", r)); } return o; });
+    for (const t of phrases) assert.doesNotMatch(t, /remobilis|engagement|implication|effort|volonté|investissement doit/i);
+  });
+});
