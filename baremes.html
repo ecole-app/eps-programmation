@@ -538,7 +538,7 @@ function buildPanelHTML(s) {
             <span class="critere-max">/ ${c.max} pts</span>
           </div>
           <p class="critere-hint" id="${s.id}-${cyc}-hint-${c.id}">${c.hint||''}</p>
-          ${(s.id==='course-longue'&&c.id==='projet')?`<div class="auto-row"><input type="number" inputmode="decimal" step="any" min="0" id="${s.id}-${cyc}-dist" placeholder="Distance réalisée (m)" oninput="projetDistance('${s.id}','${cyc}')"><span class="auto-res" id="${s.id}-${cyc}-pinfo"></span></div>`:''}
+          ${(s.id==='course-longue'&&c.id==='projet')?`<div class="auto-row"><input type="number" inputmode="numeric" min="0" style="width:80px" id="${s.id}-${cyc}-tours" placeholder="Tours" oninput="projetDistance('${s.id}','${cyc}')"><b>+</b><input type="number" inputmode="numeric" min="0" style="width:80px" id="${s.id}-${cyc}-m" placeholder="mètres" oninput="projetDistance('${s.id}','${cyc}')"><span class="auto-res" id="${s.id}-${cyc}-pinfo"></span></div>`:''}
           ${(()=>{const t=window.BaremeAuto&&BaremeAuto.tableau(s.id,c); return t?`<div class="auto-row"><input type="number" inputmode="decimal" step="any" min="0" id="${s.id}-${cyc}-mes-${c.id}" placeholder="Mesure (${t.unite||'valeur'})" oninput="autoNote('${s.id}','${cyc}','${c.id}',this.value)"><span class="auto-res" id="${s.id}-${cyc}-res-${c.id}"></span></div>`:'';})()}
           ${c.terrains?`<div class="terrains" data-sid="${s.id}" data-cyc="${cyc}" data-cid="${c.id}"></div>`:''}
           <div class="pts-row" id="${s.id}-${cyc}-btn-${c.id}"></div>
@@ -737,11 +737,14 @@ function projetInfo(sid,cyc){
 }
 function projetDistance(sid,cyc){
   const nom=resoudrePrenom(cyc,document.getElementById(`${sid}-${cyc}-prenom`)?.value), r=vmaTest1(cyc,nom);
-  const dist=parseFloat(document.getElementById(`${sid}-${cyc}-dist`)?.value), inp=document.getElementById(`${sid}-${cyc}-mes-projet`);
-  if(!inp) return;
-  if(!isFinite(dist)||!r){ if(!isFinite(dist)){ inp.value=''; autoNote(sid,cyc,'projet',''); } return; }
+  const g=(k)=>document.getElementById(`${sid}-${cyc}-${k}`), inp=g('mes-projet'); if(!inp) return;
+  const t=parseFloat(g('tours')?.value), m=parseFloat(g('m')?.value);
+  if(!isFinite(t)&&!isFinite(m)){ inp.value=''; autoNote(sid,cyc,'projet',''); projetInfo(sid,cyc); return; }
+  const len=parseFloat(localStorage.getItem('vma-piste'))||120, dist=(isFinite(t)?t:0)*len+(isFinite(m)?m:0);
+  if(!r) return;
   const pct=Math.round(dist/(r.v*1000/60*projetMin(cyc,nom))*1000)/10;
   inp.value=pct; autoNote(sid,cyc,'projet',pct);
+  const info=document.getElementById(`${sid}-${cyc}-pinfo`); if(info) info.innerHTML+=' <small>· réalisé '+Math.round(dist)+' m = '+pct+' % de la VMA</small>';
 }
 function checkReady(sid, cyc) {
   vmaAuto(sid,cyc); projetInfo(sid,cyc);

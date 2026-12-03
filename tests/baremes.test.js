@@ -249,7 +249,7 @@ describe("Course longue : projet = distance / VMA", () => {
     const p = await env.page("baremes.html", { stockage: sto });
     await p.evaluate(() => { setClasse("6e"); showPanel("course-longue"); });
     await p.fill("#course-longue-c3-prenom", "Bilal");
-    await p.fill("#course-longue-c3-dist", "2100");
+    await p.fill("#course-longue-c3-tours", "17"); await p.fill("#course-longue-c3-m", "60");
     assert.equal(await p.inputValue("#course-longue-c3-mes-projet"), "75");
     assert.match(await p.textContent("#course-longue-c3-res-projet"), /4 pts/);
   });
