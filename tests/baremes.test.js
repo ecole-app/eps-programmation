@@ -242,3 +242,15 @@ describe("VMA reprise du tableau VMA", () => {
     assert.equal(await p.inputValue("#demi-fond-c4-mes-vma"), "");
   });
 });
+
+describe("Course longue : projet = distance / VMA", () => {
+  it("la distance réalisée sur 15 min donne un % de VMA et la note", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE }, ["vma-" + ANNEE + "-6e-1"]: { d: { Bilal: "1120" } }, "vma-piste": "120" };
+    const p = await env.page("baremes.html", { stockage: sto });
+    await p.evaluate(() => { setClasse("6e"); showPanel("course-longue"); });
+    await p.fill("#course-longue-c3-prenom", "Bilal");
+    await p.fill("#course-longue-c3-dist", "2100");
+    assert.equal(await p.inputValue("#course-longue-c3-mes-projet"), "75");
+    assert.match(await p.textContent("#course-longue-c3-res-projet"), /4 pts/);
+  });
+});

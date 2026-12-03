@@ -10,7 +10,7 @@
   const FACTEUR_ADAPTE = 0.8;
   const R = (sens, adapte, cnt, ent, unite, bonus) => ({ sens, adapte: !!adapte, cnt: !!cnt, ent: !!ent, unite, bonus });
   const REGLES = {
-    'course-longue': { duree: R('haut', 1, 0, 1), projet: R('bas', 1), vma: R('haut', 1), regul: R('bas', 0) },
+    'course-longue': { duree: R('haut', 1, 0, 1), projet: R('haut', 0, 0, 0, '%'), vma: R('haut', 1), regul: R('bas', 0) },
     'demi-fond': { duree: R('haut', 1), regul: R('bas', 0), projet: R('bas', 0), vma: R('haut', 1), perf: R('haut', 1) },
     sprint: { perf: R('bas', 1), regul: R('bas', 0) },
     basket: { perf: R('haut', 1, 1), regles: R('bas', 0, 1) },

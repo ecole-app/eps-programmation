@@ -4100,7 +4100,17 @@ const THEMES_SEANCES = {
 const SEANCES_TOTAL_FIXE = {'4e':{'course-orientation':9}};
 // Lieu imposé pour certaines séances (index 0 = 1re séance) : sinon lieu du sport.
 const LIEU_SEANCE_FIXE = {'6e':{'course-orientation':{0:'paganini',1:'paganini',2:'paganini'}},'4e':{'course-orientation':{0:'paganini',1:'paganini',2:'paganini',7:'siteCO',8:'siteCO'}}};
-function getThemeSeance(cl, sportId, i){
+// Course longue : test VMA (demi-Cooper) à la 1re séance, 2e test VMA vers la fin accompagné d'un autre contenu, puis projet et bilan.
+const CL_MILIEU = ["Courir 8-10 min sans s'arrêter, trouver son allure","Allure régulière (fractionné court) et repères de la fiche de suivi","Courir à allure projet : distance visée d'après sa VMA","Courir en binôme, allure imposée et observation du camarade"];
+function themeCourseLongue(i, n){
+  if(i===0) return "Test VMA 1 (demi-Cooper 6 min) + découverte, notion d'allure";
+  if(i===n-1) return "Course bilan : 15 min, distance réalisée / tranche 80–100 % de sa VMA";
+  if(n>=6 && i===n-3) return "Test VMA 2 (demi-Cooper 6 min) puis fractionné court : recalcul de la distance visée avec la nouvelle VMA";
+  if(n>=5 && i===n-2) return "Course à allure projet (distance visée avec la VMA du test 2), répétition générale";
+  return CL_MILIEU[(i-1)%CL_MILIEU.length];
+}
+function getThemeSeance(cl, sportId, i, n){
+  if(sportId==='course-longue' && n) return themeCourseLongue(i, n);
   const arr = THEMES_SEANCES[cl] && THEMES_SEANCES[cl][sportId];
   return (arr && arr[i]) || null;
 }
@@ -4162,7 +4172,7 @@ function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, saut
   for(let i=0;i<n;i++){
     if(saut.has(i+1) && i<n-1) continue;
     let titre, type, contenu;
-    const theme = getThemeSeance(cl, sd?sd.id:null, i);
+    const theme = getThemeSeance(cl, sd?sd.id:null, i, n);
     if(theme){
       titre = theme; contenu = theme;
       type = (i===0) ? 'diag' : (i===n-1) ? 'eval' : 'appr';

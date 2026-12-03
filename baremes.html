@@ -538,6 +538,7 @@ function buildPanelHTML(s) {
             <span class="critere-max">/ ${c.max} pts</span>
           </div>
           <p class="critere-hint" id="${s.id}-${cyc}-hint-${c.id}">${c.hint||''}</p>
+          ${(s.id==='course-longue'&&c.id==='projet')?`<div class="auto-row"><input type="number" inputmode="decimal" step="any" min="0" id="${s.id}-${cyc}-dist" placeholder="Distance réalisée (m)" oninput="projetDistance('${s.id}','${cyc}')"><span class="auto-res" id="${s.id}-${cyc}-pinfo"></span></div>`:''}
           ${(()=>{const t=window.BaremeAuto&&BaremeAuto.tableau(s.id,c); return t?`<div class="auto-row"><input type="number" inputmode="decimal" step="any" min="0" id="${s.id}-${cyc}-mes-${c.id}" placeholder="Mesure (${t.unite||'valeur'})" oninput="autoNote('${s.id}','${cyc}','${c.id}',this.value)"><span class="auto-res" id="${s.id}-${cyc}-res-${c.id}"></span></div>`:'';})()}
           ${c.terrains?`<div class="terrains" data-sid="${s.id}" data-cyc="${cyc}" data-cid="${c.id}"></div>`:''}
           <div class="pts-row" id="${s.id}-${cyc}-btn-${c.id}"></div>
@@ -723,8 +724,27 @@ function vmaAuto(sid,cyc){
   inp.dataset.autoFor=nom; inp.value=r.v; autoNote(sid,cyc,'vma',r.v);
   const res=document.getElementById(`${sid}-${cyc}-res-vma`); if(res) res.innerHTML+=' <small>(test 1 : '+r.m+' m)</small>';
 }
+// Course longue : projet = distance réalisée en 15 min (12 si adapté) rapportée à la VMA du test 1 → % de VMA → note.
+function projetMin(cyc,nom){ return estAdapte(cyc,nom)?12:15; }
+function projetInfo(sid,cyc){
+  if(sid!=='course-longue') return;
+  const info=document.getElementById(`${sid}-${cyc}-pinfo`); if(!info) return;
+  const nom=resoudrePrenom(cyc,document.getElementById(`${sid}-${cyc}-prenom`)?.value), r=vmaTest1(cyc,nom);
+  if(!nom){ info.innerHTML=''; return; }
+  if(!r){ info.innerHTML='<small>Pas de VMA (test 1) pour cet élève : tape le % à la main</small>'; return; }
+  const mn=projetMin(cyc,nom), d=(p)=>Math.round(r.v*1000/60*mn*p/100/10)*10;
+  info.innerHTML='<small>VMA '+r.v+' · '+mn+' min : '+d(80)+' à '+d(100)+' m</small>';
+}
+function projetDistance(sid,cyc){
+  const nom=resoudrePrenom(cyc,document.getElementById(`${sid}-${cyc}-prenom`)?.value), r=vmaTest1(cyc,nom);
+  const dist=parseFloat(document.getElementById(`${sid}-${cyc}-dist`)?.value), inp=document.getElementById(`${sid}-${cyc}-mes-projet`);
+  if(!inp) return;
+  if(!isFinite(dist)||!r){ if(!isFinite(dist)){ inp.value=''; autoNote(sid,cyc,'projet',''); } return; }
+  const pct=Math.round(dist/(r.v*1000/60*projetMin(cyc,nom))*1000)/10;
+  inp.value=pct; autoNote(sid,cyc,'projet',pct);
+}
 function checkReady(sid, cyc) {
-  vmaAuto(sid,cyc);
+  vmaAuto(sid,cyc); projetInfo(sid,cyc);
   const sport=SPORTS.find(s=>s.id===sid);
   const sc=state[sid][cyc].scores;
   const prenomOk=(document.getElementById(`${sid}-${cyc}-prenom`)?.value.trim().length>0);
