@@ -4195,7 +4195,8 @@ function buildSeances(cl, apsa, semaines, parSem, cancelledSet, phaseShift, saut
     out.push({num:i+1, titre, type, contenu, obs, lieuKey, semaine:activeSlots[slotIdx].semaine, partie:activeSlots[slotIdx].partie, totalPart:activeSlots[slotIdx].totalPart, key:activeSlots[slotIdx].key});
     slotIdx++;
   }
-  return {list:out, cancelledInfo, nominal:n, passees:[...saut].filter(x=>x>0&&x<n).sort((a,b)=>a-b), retour:ret};
+  const vides = activeSlots.slice(0, ret).map(x=>({semaine:x.semaine, partie:x.partie}));
+  return {list:out, cancelledInfo, vides, nominal:n, passees:[...saut].filter(x=>x>0&&x<n).sort((a,b)=>a-b), retour:ret};
 }
 
 function getCancelledSlots(itemKey){
@@ -4270,6 +4271,7 @@ function confirmSeanceAction(){
   renderSeances(); renderAujourdhui();
   showToast(c.kind==='report'?'⏭️ Séance reportée':'✅ Cycle clôturé');
 }
+function annulerRetour(k){ const st=getSauts(k); [...st].filter(x=>x<0).forEach(x=>st.delete(x)); saveSauts(k,st); renderSeances(); renderAujourdhui(); showToast('↩️ Retour en arrière retiré'); }
 function rouvrirCycle(itemKey){ setCycleClos(itemKey,null); renderSeances(); renderAujourdhui(); showToast('Cycle rouvert'); }
 
 // Décalage de phase simple/double par (année, cycle, classe) : deux classes
@@ -4526,7 +4528,7 @@ function getAujourdhuiInfo(){
       items.forEach((item, itemIdx)=>{
         const itemKey = `${currentYear}_${activeCycle.id}_${cl}_${itemIdx}_${slugSport(item.apsa)}`;
         const cancelledSet = getCancelledSlots(itemKey);
-        const {list, cancelledInfo, nominal} = buildSeances(cl, item.apsa, item.semaines, parSem, cancelledSet, phaseShift, getSauts(itemKey));
+        const {list, cancelledInfo, nominal, vides} = buildSeances(cl, item.apsa, item.semaines, parSem, cancelledSet, phaseShift, getSauts(itemKey));
         const seance = list.find(s => s.semaine===rawWeek && (s.partie||1)===slot.partie);
         const clos = getCycleClos(itemKey);
         if(seance){
@@ -4540,6 +4542,11 @@ function getAujourdhuiInfo(){
             results.push({cl, item, cycle:activeCycle, slot, seance:seanceE, key, itemKey, rawWeek, dispSemaine: rawWeek + dispOffset, total: nominal, suite:list.filter(x=>x.num>seance.num).map(x=>[x.num,x.titre]), avant:buildSeances(cl, item.apsa, item.semaines, parSem, cancelledSet, phaseShift, new Set()).list.filter(x=>x.num<seance.num).map(x=>[x.num,x.titre]), hasAlternance: (parSem % 1) !== 0});
           }
         } else {
+          const vi = (vides||[]).find(v => v.semaine===rawWeek && (v.partie||1)===slot.partie);
+          if(vi && !clos){
+            matched = true;
+            results.push({cl, item, cycle:activeCycle, slot, vide:true, itemKey, rawWeek, dispSemaine: rawWeek + dispOffset});
+          }
           const ci = (cancelledInfo||[]).find(c => c.semaine===rawWeek && (c.partie||1)===slot.partie);
           if(ci && !clos){
             matched = true;
@@ -4589,6 +4596,13 @@ function renderAujourdhui(){
       return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid #f0a500;opacity:0.85">
       <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${r.cl}</div>
       <div style="font-size:0.78rem;color:var(--muted);margin-top:0.3rem">${r.slot.debut}–${r.slot.fin} · ${r.cycle.name} · aucune APSA planifiée pour la ${r.cl} sur ce cycle (onglet Planning)</div>
+    </div>`;
+    }
+    if(r.vide){
+      return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid #f0a500;opacity:0.9">
+      <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${r.cl}</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:0.3rem">${r.slot.debut}–${r.slot.fin} · ${r.cycle.name} · ${r.item.apsa} : créneau laissé vide par un « retour en arrière »</div>
+      <div style="margin-top:0.6rem"><a href="javascript:void(0)" onclick="annulerRetour('${r.itemKey}')" style="font-size:0.72rem;color:var(--muted);text-decoration:underline">↩️ Retirer le retour en arrière (la séance reprend ce créneau)</a></div>
     </div>`;
     }
     if(r.missing){
