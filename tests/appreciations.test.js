@@ -292,6 +292,7 @@ describe("Ajuster un élève depuis la liste", () => {
     assert.equal(await p.inputValue("#prenom"), "Zitouni");
     assert.equal(await p.inputValue("#rt"), avant);
     assert.equal(await p.inputValue("#moyenne"), "15");
+    assert.equal(await p.evaluate(() => Object.keys(sel).length), 0);
     await p.fill("#rt", "Phrase retouchée pour Zitouni.");
     await p.evaluate(() => enregistrer());
     assert.equal(await p.inputValue("#cl-t0"), "Phrase retouchée pour Zitouni.");

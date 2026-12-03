@@ -89,6 +89,7 @@ hr{border:none;border-top:1px solid var(--b);margin:12px 0}
 .note-hist{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--m);margin-top:4px}
 .note-dot{width:10px;height:10px;border-radius:99px;display:inline-block}
 @media(max-width:400px){.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}}
+.cl-row.flash{box-shadow:0 0 0 3px #1D9E75;transition:box-shadow .3s}
 </style>
 </head>
 <body>
@@ -697,7 +698,7 @@ function enregistrer(){
   var trE=tr||trimAuto(),anE=annee();
   var d=DB().filter(function(e){return !(prenomCur&&e.prenom===prenomCur&&e.classe===classeCur&&e.matiere===matCur&&e.tri===trE&&e.an===anE);});
   d.push({id:Date.now(),prenom:prenomCur||"—",classe:classeCur,matiere:matCur,genre:genre,phrase:phrase,date:new Date().toLocaleDateString("fr-FR"),tri:trE,an:anE,moyenne:v});
-  dbS(d);badge();popAn();if(typeof renderClasse==="function")renderClasse();
+  var _nom=prenomCur,_cl=classeCur;dbS(d);badge();popAn();if(typeof renderClasse==="function"){renderClasse();retourListe(_nom,_cl);}
   var b=document.getElementById("ok");b.style.display="block";setTimeout(function(){b.style.display="none";},2000);
   razSaisie();
 }
@@ -986,6 +987,12 @@ function renderClasse(){
   }).join("");
   L.forEach(function(_,i){clCompte(i);});
 }
+// Après un ajustement validé : on redescend sur la ligne de l'élève dans la liste de la classe.
+function retourListe(nom,cl){
+  if(!nom||cl!==document.getElementById("classe").value)return;
+  var k=cl+"|"+trimCourant()+"|"+nom,ts=document.querySelectorAll("#cl-liste textarea[data-k]");
+  for(var i=0;i<ts.length;i++){if(ts[i].getAttribute("data-k")===k){var row=ts[i].closest(".cl-row")||ts[i];row.scrollIntoView({behavior:"smooth",block:"center"});row.classList.add("flash");setTimeout(function(){row.classList.remove("flash");},1600);return;}}
+}
 function copierUn(i){
   var t=document.getElementById("cl-t"+i),b=document.getElementById("cl-cp"+i);if(!t||!t.value.trim())return;
   var ok=function(){if(b){b.textContent="✓ Copié";setTimeout(function(){b.textContent="📋 Copier";},1500);}};
@@ -998,6 +1005,7 @@ function ouvrirForm(i){
   var texte=t?t.value.trim():"";
   sel={};ri=0;document.getElementById("free").value="";document.getElementById("moyenne").value="";
   document.getElementById("prenom").value=nom;onPrenomChoisi();
+  sel={};ri=0;renderAll();   // aucun critère coché d'office : le prof ajoute lui-même
   prenomCur=nom;classeCur=cl;matCur=document.getElementById("matiere").value;
   if(!texte){var ex=apprExistante(nom,cl,trimCourant());texte=ex?ex.phrase:proposerPour(nom,cl);}
   var rz=document.getElementById("rz");rz.style.display="block";document.getElementById("ok").style.display="none";
