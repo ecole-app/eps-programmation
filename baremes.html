@@ -739,7 +739,12 @@ function updateTotal(sport, cyc) {
 function vmaTest1(cyc,nom){
   try{
     const y=anneeCourante(); if(!y||!nom) return null;
-    const raw=((JSON.parse(localStorage.getItem('vma-'+y+'-'+clDeCyc(cyc)+'-1')||'{}').d)||{})[nom]; if(!raw) return null;
+    const raw=((JSON.parse(localStorage.getItem('vma-'+y+'-'+clDeCyc(cyc)+'-1')||'{}').d)||{})[nom];
+    if(!raw){ // pas dans le tableau VMA : on reprend la VMA déjà saisie dans un barème (demi-fond / course longue)
+      const n=JSON.parse(localStorage.getItem('notes-'+y)||'{}'); let v=null;
+      ['demi-fond','course-longue'].forEach(function(sid){ (((n[sid]||{})[clDeCyc(cyc)])||[]).forEach(function(e){ const x=parseFloat(String(((e.mesures||{}).vma)||'').replace(',','.')); if(v===null&&e.prenom===nom&&isFinite(x)&&x>0) v=x; }); });
+      return v===null?null:{m:Math.round(v*100),v:Math.round(v*10)/10};
+    }
     const len=parseFloat(localStorage.getItem('vma-piste'))||120, t=String(raw).trim().replace(',','.');
     const m=t.match(/^(\d+)\s*\+\s*(\d+(?:\.\d+)?)$/), d=m?parseInt(m[1],10)*len+parseFloat(m[2]):parseFloat(t);
     return isFinite(d)&&d>0?{m:Math.round(d),v:Math.round(d/10)/10}:null;

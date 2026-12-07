@@ -305,3 +305,12 @@ describe("Participation en cours (3e)", () => {
     assert.match(txt, /3,3 \/ 4/);
   });
 });
+
+describe("Course longue : VMA reprise des notes du barème", () => {
+  it("sans test 1 dans le tableau, la VMA saisie en demi-fond sert au projet", async () => {
+    const notes = { "demi-fond": { "5e": [{ prenom: "Neyla", scores: {}, total: 0, max: 20, mesures: { vma: "9.5" } }] } };
+    const p = await env.page("baremes.html", { stockage: { ["eleves-" + ANNEE]: JSON.stringify({ "5e": ["Neyla"] }), ["notes-" + ANNEE]: JSON.stringify(notes) } });
+    const r = await p.evaluate(() => { setClasse("5e"); return vmaTest1("c4", "Neyla"); });
+    assert.deepEqual(r, { m: 950, v: 9.5 });
+  });
+});

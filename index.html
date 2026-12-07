@@ -3137,14 +3137,26 @@ function vmaHtml(){
     <button type="button" class="btn btn-teal" style="align-self:end;padding:7px 4px;font-size:0.8rem" onclick="vmaImprimer()">🖨️ PDF</button></div>
   <div id="vmaTable"></div>`;
 }
+// VMA déjà saisie dans un barème (demi-fond / course longue) : sert quand le test 1 du tableau est vide → distance équivalente en m
+function vmaDepuisNotes(cl){
+  const out={};
+  try{
+    const n=JSON.parse(localStorage.getItem('notes-'+currentYear)||'{}');
+    ['demi-fond','course-longue'].forEach(sid=>{
+      (((n[sid]||{})[cl])||[]).forEach(e=>{ const v=parseFloat(String(((e.mesures||{}).vma)||'').replace(',','.')); if(isFinite(v)&&v>0&&!out[e.prenom]) out[e.prenom]=Math.round(v*100); });
+    });
+  }catch(e){}
+  return out;
+}
 function vmaNoms(cl){ const n=getEleves(currentYear)[cl]||[]; return n.length?n:Array.from({length:30},(_,i)=>'Élève '+(i+1)); }
 function vmaRendre(){
   const cl=document.getElementById('vmaCl').value, n=document.getElementById('vmaN').value;
   const d=vmaLire(cl,n); document.getElementById('vmaDate').value=d.date||'';
   const noms=vmaNoms(cl), len=parseFloat(document.getElementById('vmaLen').value)||120;
+  const pre=n==='1'?vmaDepuisNotes(cl):{};
   const lg=!(getEleves(currentYear)[cl]||[]).length;
   document.getElementById('vmaTable').innerHTML=`<div style="font-size:0.7rem;color:var(--muted);padding:5px 8px;line-height:1.35;position:sticky;left:0">Distance en m (<b>1120</b>) ou tours+m (<b>9+40</b>). VMA = distance ÷ 100 (6 min). ${vmaMode()==='temps'?'Colonnes % : temps (en secondes) pour faire 1 tour, et pour 20 m entre deux plots.':'Colonnes % : distance à courir en <b>'+vmaDuree()+' min</b>, arrondie aux plots de 20 m.'}</div><table class="vma-t"><tr><th>Élève</th><th>Distance</th><th>VMA</th>${vmaPcts().map(x=>`<th>${x} %</th>`).join('')}${n!=='1'?'<th>vs test 1</th>':''}</tr>
-  ${noms.map((nom,i)=>`<tr><td>${lg?nom:nom.replace(/</g,'&lt;')}</td><td><input id="vmaD${i}" value="${((d.d||{})[nom]||'').toString().replace(/"/g,'')}" oninput="vmaMaj()" style="width:80px;padding:6px;font-size:1rem" inputmode="text"></td><td id="vmaV${i}"></td>${vmaPcts().map(x=>`<td id="vmaC${x}_${i}"></td>`).join('')}${n!=='1'?`<td id="vmaP${i}"></td>`:''}</tr>`).join('')}
+  ${noms.map((nom,i)=>`<tr><td>${lg?nom:nom.replace(/</g,'&lt;')}</td><td><input id="vmaD${i}" ${pre[nom]?`placeholder="${pre[nom]}" data-pre="${pre[nom]}" title="VMA reprise du barème"`:''} value="${((d.d||{})[nom]||'').toString().replace(/"/g,'')}" oninput="vmaMaj()" style="width:80px;padding:6px;font-size:1rem" inputmode="text"></td><td id="vmaV${i}"></td>${vmaPcts().map(x=>`<td id="vmaC${x}_${i}"></td>`).join('')}${n!=='1'?`<td id="vmaP${i}"></td>`:''}</tr>`).join('')}
   <tr><td><b>Moyenne</b></td><td id="vmaMd"></td><td id="vmaMv"></td>${vmaPcts().map(()=>'<td></td>').join('')}${n!=='1'?'<td id="vmaMp"></td>':''}</tr></table>`;
   vmaMaj(true);
 }
@@ -3154,8 +3166,8 @@ function vmaMaj(sansSauver){
   const noms=vmaNoms(cl), ref=n!=='1'?vmaLire(cl,1).d||{}:{}, d={date:document.getElementById('vmaDate').value,d:{}};
   let sd=0,sv=0,c=0,sp=0,cp=0;
   noms.forEach((nom,i)=>{
-    const raw=document.getElementById('vmaD'+i).value; if(raw.trim()) d.d[nom]=raw;
-    const m=vmaDist(raw,len), v=m?m/100:null;
+    const inpD=document.getElementById('vmaD'+i), raw=inpD.value; if(raw.trim()) d.d[nom]=raw;
+    const m=vmaDist(raw.trim()?raw:(inpD.dataset.pre||''),len), v=m?m/100:null;
     document.getElementById('vmaV'+i).innerHTML=v?'<b>'+v.toFixed(1)+'</b> km/h':'';
     vmaPcts().forEach(x=>{ document.getElementById('vmaC'+x+'_'+i).innerHTML=v?(vmaMode()==='temps'?vmaTemps(v,x,len):vmaTours(vmaCible(v,x,vmaDuree()),len)):''; });
     if(v){ sd+=m; sv+=v; c++; }

@@ -81,3 +81,15 @@ describe("Participation de la séance (3e)", () => {
     assert.equal(await p.evaluate((a) => isEpsKey("particip-" + a), ANNEE), true);
   });
 });
+
+describe("Tableau VMA : reprise de la VMA saisie dans le barème", () => {
+  it("test 1 vide : la VMA des notes s'affiche et alimente les colonnes", async () => {
+    const notes = { "demi-fond": { "5e": [{ prenom: "Neyla", scores: {}, total: 0, max: 20, mesures: { vma: "9.5" } }] } };
+    const p = await env.page("index.html", { stockage: { "eps-v2": APP, ["eleves-" + ANNEE]: JSON.stringify({ "5e": ["Neyla", "Yasmine"] }), ["notes-" + ANNEE]: JSON.stringify(notes) } });
+    await p.evaluate(() => { document.body.insertAdjacentHTML("beforeend", '<div id="vmaTest"></div>'); document.getElementById("vmaTest").innerHTML = vmaHtml(); document.getElementById("vmaCl").value = "5e"; vmaRendre(); });
+    assert.equal(await p.getAttribute("#vmaD0", "data-pre"), "950");
+    assert.match(await p.textContent("#vmaV0"), /9\.5/);
+    assert.equal(await p.textContent("#vmaV1"), "");
+    assert.equal(await p.inputValue("#vmaD0"), ""); // rien d'écrit dans le tableau lui-même
+  });
+});
