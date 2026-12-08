@@ -967,11 +967,35 @@ function xBarre(i,r){
     +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="Retirer">'+f1(f)+'/5 ✕</span>';}).join('')
     +'<input type="number" min="0" max="5" step="0.5" id="cl-f'+i+'" placeholder="/5"><button class="a" onclick="xFlash('+i+')">＋</button>';
   if(c.cl&&c.cl!=="3e")h+='<span class="cl-xs">· Exposé</span>'+(r.expo||[]).map(function(f,j){return '<span class="cl-fl" onclick="xExpoSup('+i+','+j+')" title="Retirer">'+f1(f)+'/20 ✕</span>';}).join('')
-    +'<input type="number" min="0" max="20" step="0.5" id="cl-e'+i+'" placeholder="/20"><button class="a" onclick="xExpo('+i+')">＋</button>';
+    +'<input type="number" min="0" max="20" step="0.5" id="cl-e'+i+'" placeholder="/20"><button class="a" onclick="xExpo('+i+')">＋</button><button class="a" onclick="xGrille('+i+')">📝 Grille</button>';
   return h+'</div>';
 }
 function xModif(i,fn){var c=window.clCtx;if(!c)return;var nom=c.L[i],X=xLire();X[c.cl]=X[c.cl]||{};X[c.cl][nom]=X[c.cl][nom]||{};var e=X[c.cl][nom][c.tr]=X[c.cl][nom][c.tr]||{att:0,flash:[]};e.flash=e.flash||[];e.att=e.att||0;fn(e);xEcrire(X);renderClasse();}
 function xAtt(i,d){xModif(i,function(e){e.att=Math.max(0,e.att+d);});}
+
+// ── Grille d'exposé (20 pts : contenu 8, présentation 6, expression 6), 6e allégée puis 5e/4e ──
+var GRILLE_EXPO=[
+ {s:"Contenu et connaissances sportives",c:[
+  {n:"Informations correctes",m:4,a:"Présente au moins 3 informations correctes sur le sport",b:"Données précises, sources citées, vocabulaire technique approprié"},
+  {n:"Contenu développé",m:4,a:"Aborde l'histoire du sport, les règles principales et 1 aspect santé",b:"Développe historique, règles, enjeux physiques, chiffres clés, comparaisons"}]},
+ {s:"Présentation et structure",c:[
+  {n:"Plan reconnaissable",m:2,a:"Intro et conclusion présentes, même courtes",b:"Plan clair et annoncé, transitions fluides, conclusion personnalisée"},
+  {n:"Support visuel",m:2,a:"Support lisible et en lien avec le sujet",b:"Support soigné, pertinent, enrichi d'images ou schémas commentés"},
+  {n:"Respect du temps",m:2,a:"Au moins 5 min et maximum 15 min",b:"Durée maîtrisée entre 10 et 15 min"}]},
+ {s:"Expression orale et communication",c:[
+  {n:"Vocabulaire sportif",m:2,a:"S'exprime clairement, sans jargon incompréhensible",b:"Utilise le vocabulaire sportif spécifique avec aisance"},
+  {n:"Aisance et posture",m:2,a:"Lève les yeux de ses notes et parle au public par moments",b:"Contact visuel régulier, gestuelle maîtrisée, posture assurée"},
+  {n:"Argumentation et échanges",m:2,a:"Tente de répondre aux questions, même brièvement",b:"Répond avec précision, argumente, montre une maîtrise du sujet"}]}];
+function xGrille(i){
+  var c=window.clCtx;if(!c)return;var six=c.cl==="6e",k=0;
+  var h='<div id="gx-ov" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;overflow:auto;padding:12px"><div style="background:#fff;border-radius:12px;padding:14px;max-width:520px;margin:0 auto"><b>Exposé · '+escH(c.L[i])+' ('+c.cl+')</b>';
+  GRILLE_EXPO.forEach(function(S){h+='<div style="margin-top:10px;font-weight:700;font-size:13px">'+S.s+'</div>';
+    S.c.forEach(function(r){h+='<div style="margin:6px 0;font-size:12px"><b>'+r.n+'</b> <span style="color:#777">/'+r.m+'</span><div style="color:#777">'+(six?r.a:r.b)+'</div><input type="number" class="gx" min="0" max="'+r.m+'" step="0.5" style="width:60px" oninput="xGrilleTot()"></div>';k++;});});
+  h+='<div style="margin-top:10px;font-size:14px">Total : <b id="gx-t">0</b>/20</div><div style="margin-top:8px"><button class="a p" onclick="xGrilleOk('+i+')">Enregistrer l\'exposé</button> <button class="a" onclick="document.getElementById(\'gx-ov\').remove()">Fermer</button></div></div></div>';
+  document.body.insertAdjacentHTML("beforeend",h);
+}
+function xGrilleTot(){var t=0;[].forEach.call(document.querySelectorAll(".gx"),function(e){var v=parseFloat(String(e.value).replace(",","."))||0,m=parseFloat(e.max);t+=Math.max(0,Math.min(m,v));});document.getElementById("gx-t").textContent=String(t).replace(".",",");return t;}
+function xGrilleOk(i){var t=xGrilleTot();document.getElementById("gx-ov").remove();xModif(i,function(e){e.expo=e.expo||[];e.expo.push(t);});}
 function xExpo(i){var v=parseFloat(String(document.getElementById("cl-e"+i).value).replace(",","."));if(isNaN(v)||v<0||v>20)return;xModif(i,function(e){e.expo=e.expo||[];e.expo.push(v);});}
 function xExpoSup(i,j){xModif(i,function(e){e.expo.splice(j,1);});}
 function xFlash(i){var v=parseFloat(String(document.getElementById("cl-f"+i).value).replace(",","."));if(isNaN(v)||v<0||v>5)return;xModif(i,function(e){e.flash.push(v);});}

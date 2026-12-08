@@ -393,3 +393,17 @@ describe("Notes en plus : comportement et flash tests", () => {
     assert.equal(await p.evaluate((a) => isEpsKey("notes-extra-" + a), ANNEE), true);
   });
 });
+
+describe("Grille d'exposé", () => {
+  it("la grille donne un total /20 qui part dans les notes d'exposé", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni"] }, ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 16, max: 20 }] } } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.evaluate(() => xGrille(0));
+    assert.equal(await p.locator(".gx").count(), 8);
+    await p.evaluate(() => { document.querySelectorAll(".gx").forEach((e) => { e.value = e.max; }); });
+    assert.equal(await p.evaluate(() => xGrilleTot()), 20);
+    await p.evaluate(() => xGrilleOk(0));
+    assert.deepEqual(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").expo), [20]);
+  });
+});
