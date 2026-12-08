@@ -131,3 +131,15 @@ describe("Séance de repli pluie", () => {
     assert.deepEqual(min, [90, 90, 90]);
   });
 });
+
+describe("Menu Plus", () => {
+  it("la page derrière ne bouge pas quand le menu est ouvert, et reprend sa place à la fermeture", async () => {
+    const p = await env.page("index.html", { stockage: {}, largeur: 390, hauteur: 700, mobile: true });
+    await p.evaluate(() => { document.body.style.minHeight = "3000px"; window.scrollTo(0, 400); });
+    await p.evaluate(() => ouvrirPlus());
+    assert.equal(await p.evaluate(() => getComputedStyle(document.body).position), "fixed");
+    assert.equal(await p.evaluate(() => document.body.getBoundingClientRect().top), -400);
+    await p.evaluate(() => fermerPlus());
+    assert.equal(await p.evaluate(() => Math.round(window.scrollY)), 400);
+  });
+});

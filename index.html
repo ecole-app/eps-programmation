@@ -973,6 +973,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
     transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -8px 30px rgba(0,0,0,0.15);max-height:85%;overflow-y:auto}
   .plus-sheet.open{transform:translateY(0)}
   body.plus-open .sidebar-toggle-btn,.sidebar-toggle-btn.cache{display:none !important}
+  body.plus-open{position:fixed;left:0;right:0;width:100%;top:var(--plus-y,0);overflow:hidden}
+  .plus-back{touch-action:none}
+  .plus-sheet{overscroll-behavior:contain}
   .plus-grip{width:40px;height:5px;border-radius:3px;background:var(--border);margin:0 auto 12px}
   .plus-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
   .plus-grid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border:1px solid var(--border);border-radius:12px;background:var(--bg);
@@ -3683,12 +3686,15 @@ function ouvrirPlus(){
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   const pi=document.getElementById('plusInstall'); if(pi) pi.hidden=!deferredPrompt||estInstallee();
   const po=document.getElementById('plusIos'); if(po) po.hidden=!ios||estInstallee();
+  if(!document.body.classList.contains('plus-open')){ window._plusY=window.scrollY||0; document.body.style.setProperty('--plus-y',(-window._plusY)+'px'); }
   document.body.classList.add('plus-open');
   document.getElementById('plusSheet').classList.add('open');
   document.getElementById('plusBack').classList.add('open');
 }
 function fermerPlus(){
-  document.body.classList.remove('plus-open');
+  const etait=document.body.classList.contains('plus-open');
+  document.body.classList.remove('plus-open'); document.body.style.removeProperty('--plus-y');
+  if(etait) window.scrollTo(0,window._plusY||0);
   document.getElementById('plusSheet')?.classList.remove('open');
   document.getElementById('plusBack')?.classList.remove('open');
 }
