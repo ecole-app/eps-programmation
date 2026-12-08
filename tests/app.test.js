@@ -119,3 +119,15 @@ describe("Participation depuis l'onglet Séances (3e)", () => {
     assert.equal(await p.isVisible("#modalParticip"), true);
   });
 });
+
+describe("Séance de repli pluie", () => {
+  it("le bouton ouvre les 3 séances de 1h30", async () => {
+    const p = await env.page("index.html", { stockage: {} });
+    await p.evaluate(() => openRepli());
+    assert.equal(await p.locator("#rpListe .section-card").count(), 3);
+    await p.evaluate(() => voirRepli(0));
+    assert.match(await p.locator("#rpDetail").innerText(), /Jeux d'opposition/);
+    const min = await p.evaluate(() => REPLIS.map(r => r.ph.reduce((a, x) => a + parseInt(x[0]), 0)));
+    assert.deepEqual(min, [90, 90, 90]);
+  });
+});

@@ -171,6 +171,10 @@ html,body{touch-action:pan-y;overscroll-behavior-x:none}
     <div><b id="cl-titre">Toute la classe</b><div class="cl-n" id="cl-sous" style="font-size:12px;color:var(--m)"></div></div>
     <button class="a p" id="cl-tous" onclick="proposerTous()">⚡ Proposer pour tous</button>
   </div>
+  <div class="cl-x" id="cl-coef" style="margin:6px 0">Coefficients :
+    <span class="cl-xs">comportement</span><input type="number" min="0" step="0.5" id="cf-compo" style="width:54px" onchange="xCoefSet('compo',this.value)">
+    <span class="cl-xs">flash test</span><input type="number" min="0" step="0.5" id="cf-flash" style="width:54px" onchange="xCoefSet('flash',this.value)">
+    <span class="cl-xs">exposé</span><input type="number" min="0" step="0.5" id="cf-expo" style="width:54px" onchange="xCoefSet('expo',this.value)"></div>
   <div id="cl-liste"></div>
   <div id="cl-classe" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--b,#ccc)">
     <b>Appréciation de la classe</b><div class="cl-n" id="cl-cl-info" style="font-size:12px;color:var(--m)"></div>
@@ -936,30 +940,41 @@ function notesEleve(cl,nom,tr){
   // Notes en plus : comportement (sur 10, −0,5 par mauvaise attitude, minimum 2) et flash tests (/20). Chacune compte comme une note.
   var ex=((xLire()[cl]||{})[nom]||{})[tr]||{};
   res.flash=ex.flash||[];res.att=ex.att||0;res.compo=xSuivi(cl,tr)?Math.max(2,10-0.5*res.att):null;
+  res.expo=ex.expo||[];
   if(res.notes.length){
-    var all=res.notes.slice();
-    if(res.compo!=null)all.push(res.compo*2);
-    res.flash.forEach(function(f){all.push(f);});
-    res.moy=Math.round(all.reduce(function(a,b){return a+b;},0)/all.length*2)/2;
+    var C=xCoef(),S=0,W=0;
+    res.notes.forEach(function(n){S+=n;W+=1;});
+    if(res.compo!=null){S+=res.compo*2*C.compo;W+=C.compo;}
+    res.flash.forEach(function(f){S+=f*4*C.flash;W+=C.flash;});
+    res.expo.forEach(function(e){S+=e*C.expo;W+=C.expo;});
+    res.moy=Math.round(S/W*2)/2;
   }
   return res;
 }
 // ── Notes en plus (comportement, flash tests) : notes-extra-<année> = {classe:{élève:{trimestre:{att,flash:[]}}}} ──
+function xCoef(){var d={compo:1,flash:0.5,expo:1},o={};try{o=JSON.parse(localStorage.getItem("notes-coef-extra")||"{}")||{};}catch(e){}
+  ["compo","flash","expo"].forEach(function(k){var v=parseFloat(o[k]);d[k]=isNaN(v)||v<0?d[k]:v;});return d;}
+function xCoefSet(k,v){var o={};try{o=JSON.parse(localStorage.getItem("notes-coef-extra")||"{}")||{};}catch(e){}o[k]=parseFloat(String(v).replace(",","."));localStorage.setItem("notes-coef-extra",JSON.stringify(o));renderClasse();}
 function xKey(){var y=epsData().currentYear;return y?"notes-extra-"+y:null;}
 function xLire(){try{return JSON.parse(localStorage.getItem(xKey())||"{}")||{};}catch(e){return {};}}
 function xEcrire(X){var k=xKey();if(!k)return;localStorage.setItem(k,JSON.stringify(X));try{if(window.parent&&window.parent!==window&&window.parent.scheduleCloudSync)window.parent.scheduleCloudSync();}catch(e){}}
 // Le comportement compte pour toute la classe dès qu'un élève a une mauvaise attitude notée ce trimestre (les autres restent à 10/10).
 function xSuivi(cl,tr){var C=xLire()[cl]||{};return Object.keys(C).some(function(n){return ((C[n]||{})[tr]||{}).att>0;});}
 function xBarre(i,r){
-  var h='<div class="cl-x">Comportement <b>'+(r.compo==null?'—':String(r.compo).replace('.',',')+'/10')+'</b>'
+  var c=window.clCtx||{},C=xCoef(),f1=function(v){return String(v).replace('.',',');};
+  var h='<div class="cl-x">Comportement <b>'+(r.compo==null?'—':f1(r.compo)+'/10')+'</b>'
     +'<button class="a" onclick="xAtt('+i+',1)">−0,5</button>'+(r.att?'<button class="a" onclick="xAtt('+i+',-1)">↺</button>':'')
-    +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="Retirer">'+String(f).replace('.',',')+' ✕</span>';}).join('')
-    +'<input type="number" min="0" max="20" step="0.5" id="cl-f'+i+'" placeholder="/20"><button class="a" onclick="xFlash('+i+')">＋</button></div>';
-  return h;
+    +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="Retirer">'+f1(f)+'/5 ✕</span>';}).join('')
+    +'<input type="number" min="0" max="5" step="0.5" id="cl-f'+i+'" placeholder="/5"><button class="a" onclick="xFlash('+i+')">＋</button>';
+  if(c.cl&&c.cl!=="3e")h+='<span class="cl-xs">· Exposé</span>'+(r.expo||[]).map(function(f,j){return '<span class="cl-fl" onclick="xExpoSup('+i+','+j+')" title="Retirer">'+f1(f)+'/20 ✕</span>';}).join('')
+    +'<input type="number" min="0" max="20" step="0.5" id="cl-e'+i+'" placeholder="/20"><button class="a" onclick="xExpo('+i+')">＋</button>';
+  return h+'</div>';
 }
 function xModif(i,fn){var c=window.clCtx;if(!c)return;var nom=c.L[i],X=xLire();X[c.cl]=X[c.cl]||{};X[c.cl][nom]=X[c.cl][nom]||{};var e=X[c.cl][nom][c.tr]=X[c.cl][nom][c.tr]||{att:0,flash:[]};e.flash=e.flash||[];e.att=e.att||0;fn(e);xEcrire(X);renderClasse();}
 function xAtt(i,d){xModif(i,function(e){e.att=Math.max(0,e.att+d);});}
-function xFlash(i){var v=parseFloat(String(document.getElementById("cl-f"+i).value).replace(",","."));if(isNaN(v)||v<0||v>20)return;xModif(i,function(e){e.flash.push(v);});}
+function xExpo(i){var v=parseFloat(String(document.getElementById("cl-e"+i).value).replace(",","."));if(isNaN(v)||v<0||v>20)return;xModif(i,function(e){e.expo=e.expo||[];e.expo.push(v);});}
+function xExpoSup(i,j){xModif(i,function(e){e.expo.splice(j,1);});}
+function xFlash(i){var v=parseFloat(String(document.getElementById("cl-f"+i).value).replace(",","."));if(isNaN(v)||v<0||v>5)return;xModif(i,function(e){e.flash.push(v);});}
 function xFlashSup(i,j){xModif(i,function(e){e.flash.splice(j,1);});}
 // Les cases suivent la note, comme sur Luqmân Campus : la moyenne donne le ton,
 // les sports ne sont pas cités d'office : le prof les ajoute lui-même si besoin.
@@ -1000,6 +1015,7 @@ function apprExistante(nom,cl,tr){var an=annee();return DB().filter(function(e){
 function escH(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
 function renderClasse(){
   var box=document.getElementById("cl-liste");if(!box)return;
+  var C0=xCoef();["compo","flash","expo"].forEach(function(k){var e=document.getElementById("cf-"+k);if(e&&document.activeElement!==e)e.value=C0[k];});
   var cl=document.getElementById("classe").value,tr=trimCourant(),L=elevesDeClasse(cl);
   document.getElementById("cl-titre").textContent="Toute la classe — "+cl+" · "+tr;
   var sp=sportsDuTrim(cl,tr);

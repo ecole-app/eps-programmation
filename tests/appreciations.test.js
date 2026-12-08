@@ -370,13 +370,23 @@ describe("Notes en plus : comportement et flash tests", () => {
     await p.evaluate(() => { for (let i = 0; i < 30; i++) xAtt(1, 1); });
     assert.equal(await p.evaluate(() => notesEleve("5e", "Kaïs", "T1").compo), 2);
   });
-  it("un flash test s'ajoute, se retire, et compte comme une note", async () => {
+  it("un flash test /5 est ramené sur 20 et compte coef 0,5", async () => {
     const p = await env.page("appreciations.html", { stockage: sto });
     await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
-    await p.fill("#cl-f0", "10"); await p.evaluate(() => xFlash(0));
-    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 13); // (16 + 10) / 2
+    await p.fill("#cl-f0", "2.5"); await p.evaluate(() => xFlash(0)); // 2,5/5 = 10/20
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 14); // (16 + 10 x 0,5) / 1,5
+    await p.fill("#cl-f0", "8"); await p.evaluate(() => xFlash(0)); // refusé : au-dessus de 5
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").flash.length), 1);
     await p.evaluate(() => xFlashSup(0, 0));
     assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 16);
+  });
+  it("un exposé /20 (6e à 4e) compte coef 1, et les coefficients se règlent", async () => {
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.fill("#cl-e0", "10"); await p.evaluate(() => xExpo(0));
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 13); // (16 + 10) / 2
+    await p.evaluate(() => xCoefSet("expo", 3));
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 11.5); // (16 + 30) / 4
   });
   it("les notes en plus partent dans le cloud", async () => {
     const p = await env.page("index.html", { stockage: {} });

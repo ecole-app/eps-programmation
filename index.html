@@ -4620,7 +4620,8 @@ function renderAujourdhui(){
     box.innerHTML = `<div class="section-card" style="text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:0.85rem">Pas d'EPS prévue aujourd'hui.</div>`;
     return;
   }
-  box.innerHTML = info.results.map(r=>{
+  const pluie = `<button onclick="openRepli()" style="display:block;width:100%;margin-bottom:0.8rem;background:#fff;border:1.5px solid var(--teal);color:var(--teal);border-radius:10px;padding:10px;font-weight:700;font-size:0.85rem;cursor:pointer">🌧️ Il pleut ? Séance de repli (sous le préau)</button>`;
+  box.innerHTML = pluie + info.results.map(r=>{
     if(r.noplan){
       return `<div class="section-card" style="margin-bottom:1rem;border-left:4px solid #f0a500;opacity:0.85">
       <div style="font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800">${r.cl}</div>
@@ -4689,6 +4690,43 @@ function renderAujourdhui(){
       ${r.hasAlternance ? `<div style="margin-top:0.6rem"><a href="javascript:void(0)" onclick="toggleAujourdhuiPhase('${r.cycle.id}','${r.cl}')" style="font-size:0.7rem;color:var(--muted);text-decoration:underline">🔀 La ${r.cl} n'a pas cours cette semaine ? Corriger l'alternance</a></div>` : ''}
     </div>`;
   }).join('');
+}
+
+
+// ═══ SÉANCES DE REPLI PLUIE : 3 séances d'environ 1h30, espace réduit sous l'école, peu ou pas de matériel ═══
+const REPLIS=[
+ {t:'Jeux d\'opposition',d:'90 min · préau, sans matériel',ph:[
+  ['10 min','Échauffement : déplacements à quatre pattes et à genoux, rotations, gainage dynamique'],
+  ['15 min','Jeux de déplacement à genoux : toucher les épaules, sortir le partenaire de la zone'],
+  ['20 min','Duos : poussée, tirage, déséquilibre (même gabarit, tapis ou sol propre)'],
+  ['30 min','Mini-tournoi par poules de 4, 1 min par combat, rotation des rôles (combattant, arbitre, observateur)'],
+  ['10 min','Retour au calme, étirements, bilan : une règle de sécurité et un conseil tactique retenus'],
+  ['5 min','Rangement et passage en revue des élèves qui ont arbitré']],n:'Toujours à genoux, aucune prise au cou, on stoppe au signal.'},
+ {t:'Circuit de renforcement',d:'90 min · sur place, sans matériel',ph:[
+  ['10 min','Échauffement articulaire puis montées de genoux et talons-fesses sur place'],
+  ['35 min','Circuit de 6 ateliers (gainage, squats, pompes, fentes, chaise, montées de genoux) : 30 s d\'effort, 30 s de pause, 3 tours'],
+  ['15 min','Défis par équipes : gainage le plus long, nombre de squats corrects en 1 min'],
+  ['20 min','Par groupes de 4 : chaque groupe invente un atelier et le fait tester aux autres'],
+  ['10 min','Étirements et bilan : quels muscles travaillés, comment bien respirer']],n:'Qualité d\'exécution avant le nombre de répétitions.'},
+ {t:'Jeux collectifs réduits + flash test',d:'90 min · préau et couloir',ph:[
+  ['10 min','Échauffement : jeux de poursuite et de passes sur place'],
+  ['25 min','Balle assise, passe à dix, jeu des 4 coins en petits groupes'],
+  ['25 min','Tournoi par équipes avec rotation (ballon mousse si disponible, sinon passes à la main sans ballon)'],
+  ['15 min','Flash test : 5 questions orales ou sur feuille, noté sur 5'],
+  ['15 min','Retour au calme et correction du flash test']],n:'La note du flash test va dans la moyenne des appréciations.'}
+];
+function openRepli(){
+  document.getElementById('rpListe').innerHTML=REPLIS.map((r,i)=>`<div class="section-card" style="margin-bottom:0.7rem"><div style="font-weight:800;font-size:0.95rem">${r.t}</div><div style="font-size:0.74rem;color:var(--muted);margin-bottom:0.4rem">${r.d}</div><button class="btn btn-teal" onclick="voirRepli(${i})" style="width:100%">Ouvrir cette séance</button></div>`).join('');
+  document.getElementById('rpDetail').innerHTML='';document.getElementById('rpListe').style.display='';
+  document.getElementById('modalRepli').classList.add('open');
+}
+function voirRepli(i){
+  const r=REPLIS[i];
+  document.getElementById('rpListe').style.display='none';
+  document.getElementById('rpDetail').innerHTML=`<div style="font-weight:800;font-size:1rem">${r.t}</div><div style="font-size:0.74rem;color:var(--muted);margin-bottom:0.6rem">${r.d}</div>`
+   +r.ph.map((p,j)=>`<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--border,#eee);font-size:0.82rem;line-height:1.45"><b style="min-width:54px;color:var(--teal)">${p[0]}</b><span>${j+1}. ${p[1]}</span></div>`).join('')
+   +`<div style="margin-top:0.7rem;font-size:0.78rem;padding:8px 10px;border-radius:8px;background:#fff6e0;color:#8a5a00">${r.n}</div>`
+   +`<button class="btn" onclick="openRepli()" style="margin-top:0.8rem;width:100%">← Autres séances</button>`;
 }
 
 // ═══ PARTICIPATION EN COURS (3e) : une note sur 4 par élève à la fin de chaque séance, NN = non noté ═══
@@ -4968,6 +5006,13 @@ document.addEventListener('click',e=>{
 
 
 <!-- MODALE PARTICIPATION (3e) -->
+<div class="modal-overlay" id="modalRepli">
+  <div class="modal">
+    <div class="modal-hd"><div class="modal-title">🌧️ Séance de repli</div><button class="icon-btn" onclick="closeModal('modalRepli')">✕</button></div>
+    <div class="modal-body"><div id="rpListe"></div><div id="rpDetail"></div></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalParticip">
   <div class="modal">
     <div class="modal-hd">
