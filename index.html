@@ -3634,7 +3634,7 @@ function showPage(id,btn){
   if(id==='cycles')renderCycles();
   if(id==='seances')renderSeances();
   if(id==='aujourdhui')renderAujourdhui();
-  if(id==='appreciations'){const f=document.getElementById('apprFrame');if(f&&!f.getAttribute('src'))setApprVersion(apprVersion);}
+  if(id==='appreciations'){const f=document.getElementById('apprFrame');const surFiches=(f?.getAttribute('src')||'').includes('vue=fiches');if(f&&(!f.getAttribute('src')||(surFiches&&!window._fichesDemande)))setApprVersion(apprVersion);window._fichesDemande=false;}
   if(id==='appreciations'||id==='baremes') rafraichirIframesEleves();
   if(id==='documents'){ docRender(); docCloudSync().then(r=>{ if(r&&r.ok&&r.recus) showToast('☁️ '+r.recus+' document'+(r.recus>1?'s':'')+' reçu'+(r.recus>1?'s':'')); docRender(); }); }
   if(id==='baremes'){const f=document.getElementById('baremesFrame');if(f&&!f.getAttribute('src')){f.addEventListener('load',()=>setTimeout(scheduleCloudSync,1500),{once:true});f.setAttribute('src','baremes.html?v='+Date.now());}}
@@ -3680,11 +3680,10 @@ function navMobile(id){
   showPage(id,b); fermerPlus(); window.scrollTo(0,0);
 }
 function ouvrirFichesEleves(){
+  window._fichesDemande=true;
   navMobile('appreciations');
   const f=document.getElementById('apprFrame');
-  const aller=()=>{ try{ const c=f.contentDocument&&f.contentDocument.getElementById('cl-card'); if(c) c.scrollIntoView({block:'start'}); }catch(e){} };
-  if(f && f.contentDocument && f.contentDocument.readyState==='complete' && f.getAttribute('src')) setTimeout(aller,300);
-  else if(f) f.addEventListener('load',()=>setTimeout(aller,500),{once:true});
+  if(f){ f.setAttribute('src','appreciations.html?vue=fiches&v='+Date.now()); }
 }
 function majBottomNav(id){
   document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id || (b.dataset.page==='plus' && !PAGES_BAS.includes(id))));

@@ -431,10 +431,21 @@ describe("Fiche rendez-vous parents", () => {
     await p.evaluate(() => xRdv(0));
     assert.match(await p.locator("#rdv-ov").innerText(), /Point fort/);
     await p.fill("#rdv-s", "mal au genou en course");
-    await p.evaluate(() => rdvOk(0));
+    await p.evaluate(() => rdvOk());
     const r = await p.evaluate((a) => [localStorage.getItem("rdv-sante-" + a), typeof isEpsKey === "function" ? null : "n/a"], ANNEE);
     assert.match(r[0], /genou/);
     const idx = await env.page("index.html", { stockage: {} });
     assert.equal(await idx.evaluate((a) => isEpsKey("rdv-sante-" + a), ANNEE), false);
+  });
+  it("la page Fiches élèves liste les 4 classes et ouvre la fiche au clic", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6e": ["Aya"], "5e": ["Zitouni", "Yanis"], "4e": [], "3e": ["Sami"] } };
+    const p = await env.page("appreciations.html?vue=fiches", { stockage: sto });
+    assert.equal(await p.locator("#fe-cl button").count(), 4);
+    await p.evaluate(() => feClasse("5e"));
+    assert.equal(await p.locator("#fe-l > div").count(), 2);
+    await p.locator("#fe-l > div").first().click();
+    assert.match(await p.locator("#rdv-ov").innerText(), /Zitouni/);
+    await p.evaluate(() => feClasse("3e"));
+    assert.match(await p.locator("#fe-l").innerText(), /Sami/);
   });
 });
