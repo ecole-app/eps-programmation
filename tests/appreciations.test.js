@@ -422,3 +422,19 @@ describe("Grille d'exposé", () => {
     assert.equal(await p.evaluate(() => gxFmt(725)), "12:05");
   });
 });
+
+describe("Fiche rendez-vous parents", () => {
+  it("résume les notes, garde la note santé sur l'appareil seulement", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni"] }, ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 16, max: 20 }] } } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.evaluate(() => xRdv(0));
+    assert.match(await p.locator("#rdv-ov").innerText(), /Point fort/);
+    await p.fill("#rdv-s", "mal au genou en course");
+    await p.evaluate(() => rdvOk(0));
+    const r = await p.evaluate((a) => [localStorage.getItem("rdv-sante-" + a), typeof isEpsKey === "function" ? null : "n/a"], ANNEE);
+    assert.match(r[0], /genou/);
+    const idx = await env.page("index.html", { stockage: {} });
+    assert.equal(await idx.evaluate((a) => isEpsKey("rdv-sante-" + a), ANNEE), false);
+  });
+});
