@@ -1019,6 +1019,8 @@ function xGrilleOk(i){var t=xGrilleTot();xGrilleFin();xModif(i,function(e){e.exp
 
 // ── Fiche rendez-vous parents : notes, comportement, appréciation + observations de santé (gardées sur cet appareil, jamais envoyées dans le cloud) ──
 function rdvSKey(){var y=epsData().currentYear;return y?"rdv-sante-"+y:null;}
+function rdvVKey(){var y=epsData().currentYear;return y?"rdv-vie-"+y:null;}
+function rdvVLire(){try{return JSON.parse(localStorage.getItem(rdvVKey())||"{}")||{};}catch(e){return {};}}
 function rdvSLire(){try{return JSON.parse(localStorage.getItem(rdvSKey())||"{}")||{};}catch(e){return {};}}
 function xRdv(i){var c=window.clCtx;if(!c)return;rdvFiche(c.cl,c.L[i],c.tr);}
 function rdvFiche(cl,nom,tr){
@@ -1035,7 +1037,7 @@ function rdvFiche(cl,nom,tr){
   if((r.flash||[]).length)dire.push("Flash tests : "+r.flash.map(f1).join(", ")+" /5.");
   if((r.expo||[]).length)dire.push("Exposé : "+r.expo.map(f1).join(", ")+" /20.");
   if(r.moy==null)dire.push("Pas encore de note : expliquer le calendrier d'évaluation.");
-  var sante=((rdvSLire()[cl]||{})[nom])||"";
+  var sante=((rdvSLire()[cl]||{})[nom])||"",vie=((rdvVLire()[cl]||{})[nom])||"";
   var o=document.getElementById("rdv-ov");if(o)o.remove();
   var h='<div id="rdv-ov" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;display:flex;flex-direction:column;justify-content:flex-end"><div style="background:#fff;border-radius:14px 14px 0 0;max-height:92vh;display:flex;flex-direction:column;font-size:12.5px;line-height:1.45">'
    +'<div style="padding:10px 14px 4px;display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">'+escH(nom)+' · '+cl+'</b><span style="color:#777">'+tr+'</span></div>'
@@ -1044,11 +1046,12 @@ function rdvFiche(cl,nom,tr){
    +'<div style="margin-top:4px;color:#555"><b>Appréciation</b> : '+(ap?escH(ap.phrase):"pas encore enregistrée")+'</div>'
    +'<div style="margin-top:6px"><b>À dire en plus</b><ul style="margin:2px 0 0 16px;padding:0">'+dire.map(function(d){return "<li>"+escH(d)+"</li>";}).join("")+'</ul></div>'
    +'<div class="rdv-nop" style="margin-top:6px"><b>Ce que l\'élève m\'a dit, observé (santé, fatigue, douleur)</b><div style="font-size:11px;color:#a33">Faits seulement, pas de diagnostic. Reste sur cet appareil, jamais dans le cloud.</div><textarea id="rdv-s" rows="2" style="width:100%;font-size:12.5px" placeholder="Ex : dit avoir mal au genou en course, 2 fois en octobre">'+escH(sante)+'</textarea></div>'
+   +'<div class="rdv-nop" style="margin-top:6px"><b>Vie scolaire (observations, punitions, mauvaises appréciations en EPS)</b><div style="font-size:11px;color:#a33">Reste sur cet appareil, jamais dans le cloud.</div><textarea id="rdv-v" rows="2" style="width:100%;font-size:12.5px" placeholder="Ex : 12/11 bavardages répétés, 20/11 oubli de tenue">'+escH(vie)+'</textarea></div>'
    +'<div style="margin-top:6px"><b>À demander aux parents</b><ul style="margin:2px 0 0 16px;padding:0"><li>Comment il parle de l\'EPS à la maison ?</li><li>Un souci de santé ou un suivi médical ?</li><li>La tenue et le sac sont-ils prêts ?</li></ul></div></div>'
    +'<div class="rdv-nop" style="display:flex;gap:6px;padding:8px 14px 12px;border-top:1px solid #eee"><button class="a p" style="flex:2" onclick="rdvOk()">Enregistrer</button><button class="a" style="flex:1" onclick="window.print()">Imprimer</button><button class="a" style="flex:1" onclick="document.getElementById(\'rdv-ov\').remove()">Fermer</button></div></div></div>';
   document.body.insertAdjacentHTML("beforeend",h);
 }
-function rdvOk(){var q=window._rdv,k=rdvSKey();if(!q||!k)return;var X=rdvSLire();X[q.cl]=X[q.cl]||{};var t=document.getElementById("rdv-s").value.trim();if(t)X[q.cl][q.nom]=t;else delete X[q.cl][q.nom];localStorage.setItem(k,JSON.stringify(X));document.getElementById("rdv-ov").remove();if(document.body.classList.contains("vue-fiches"))feListe();}
+function rdvOk(){var q=window._rdv,k=rdvSKey();if(!q||!k)return;var X=rdvSLire();X[q.cl]=X[q.cl]||{};var t=document.getElementById("rdv-s").value.trim();if(t)X[q.cl][q.nom]=t;else delete X[q.cl][q.nom];localStorage.setItem(k,JSON.stringify(X));var V=rdvVLire(),kv=rdvVKey(),tv=(document.getElementById("rdv-v")||{value:""}).value.trim();if(kv){V[q.cl]=V[q.cl]||{};if(tv)V[q.cl][q.nom]=tv;else delete V[q.cl][q.nom];localStorage.setItem(kv,JSON.stringify(V));}document.getElementById("rdv-ov").remove();if(document.body.classList.contains("vue-fiches"))feListe();}
 // ── Page « Fiches élèves » (menu Plus) : 4 classes, tous les élèves, un clic ouvre la fiche ──
 var feCl="6e";
 function feInit(){

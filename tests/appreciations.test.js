@@ -434,8 +434,12 @@ describe("Fiche rendez-vous parents", () => {
     await p.evaluate(() => rdvOk());
     const r = await p.evaluate((a) => [localStorage.getItem("rdv-sante-" + a), typeof isEpsKey === "function" ? null : "n/a"], ANNEE);
     assert.match(r[0], /genou/);
+    await p.evaluate(() => xRdv(0));
+    await p.fill("#rdv-v", "12/11 bavardages");
+    await p.evaluate(() => rdvOk());
+    assert.match(await p.evaluate((a) => localStorage.getItem("rdv-vie-" + a), ANNEE), /bavardages/);
     const idx = await env.page("index.html", { stockage: {} });
-    assert.equal(await idx.evaluate((a) => isEpsKey("rdv-sante-" + a), ANNEE), false);
+    assert.equal(await idx.evaluate((a) => isEpsKey("rdv-sante-" + a) || isEpsKey("rdv-vie-" + a), ANNEE), false);
   });
   it("la page Fiches élèves liste les 4 classes et ouvre la fiche au clic", async () => {
     const sto = { "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6e": ["Aya"], "5e": ["Zitouni", "Yanis"], "4e": [], "3e": ["Sami"] } };
