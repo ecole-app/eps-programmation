@@ -406,4 +406,19 @@ describe("Grille d'exposé", () => {
     await p.evaluate(() => xGrilleOk(0));
     assert.deepEqual(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").expo), [20]);
   });
+  it("mots clés par sport, niveau, groupe et chrono", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni"] } };
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.evaluate(() => xGrille(0));
+    await p.selectOption("#gx-sp", "Tir à l'arc");
+    assert.equal(await p.locator("#gx-mots input").count(), 5);
+    assert.equal(await p.evaluate(() => Object.keys(EXPOSE_MOTS).length > 90), true);
+    await p.evaluate(() => { gxMem.push("Kaïs"); xGrilleDraw(); });
+    assert.match(await p.locator("#gx-box").innerText(), /Kaïs/);
+    await p.evaluate(() => { gxNiv = "a"; xGrilleDraw(); });
+    assert.match(await p.locator("#gx-box").innerText(), /au moins 3 informations/);
+    await p.evaluate(() => { gxSec = 725; });
+    assert.equal(await p.evaluate(() => gxFmt(725)), "12:05");
+  });
 });
