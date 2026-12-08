@@ -24,7 +24,7 @@ describe("Appli installable", () => {
     const p = await tel({ sw: true });
     const ok = await p.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
-      for (let i = 0; i < 50; i++) { const c = await caches.open("eps-programmation-v76"); if ((await c.keys()).length >= 9) return [reg.scope, (await c.keys()).length]; await new Promise((r) => setTimeout(r, 100)); }
+      for (let i = 0; i < 50; i++) { const c = await caches.open("eps-programmation-v77"); if ((await c.keys()).length >= 9) return [reg.scope, (await c.keys()).length]; await new Promise((r) => setTimeout(r, 100)); }
       return [reg.scope, 0];
     });
     assert.match(ok[0], /\/$/);
@@ -108,5 +108,21 @@ describe("Téléphone", () => {
     assert.match(r[2], /Programmation EPS 2026-27/);
     assert.match(r[2], /Combiné athlétique/);
     assert.equal(await p.locator("button[onclick*=telechargerPlanning]").count() >= 2, true);
+  });
+});
+
+describe("Téléphone : cycles et vacances", () => {
+  it("les dates de vacances et de cycles tiennent dans la largeur de l'écran", async () => {
+    const p = await tel();
+    await p.evaluate(() => { showPage("cycles", document.querySelector(".nav-tab[onclick*=cycles]")); });
+    const sortent = await p.evaluate(() => [...document.querySelectorAll(".vac-row input, .cycle-row input")].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length);
+    assert.equal(sortent, 0);
+  });
+  it("le menu Plus ouvre les fiches élèves sur la classe", async () => {
+    const p = await tel();
+    await p.evaluate(() => ouvrirPlus());
+    assert.match(await p.locator("#plusSheet").innerText(), /Fiches élèves/);
+    await p.evaluate(() => ouvrirFichesEleves());
+    assert.equal(await p.evaluate(() => document.getElementById("page-appreciations").classList.contains("active")), true);
   });
 });

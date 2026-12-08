@@ -538,6 +538,14 @@ header{background:var(--teal-d);color:#fff;padding:0 1.25rem;display:flex;align-
   /* Cache le bouton sidebar quand une modale est ouverte */
   body.modal-open .sidebar-toggle-btn { display: none !important; }
 
+  /* Vacances et cycles : tout tient dans la largeur de l'écran */
+  .vac-row{flex-wrap:wrap !important}
+  .vac-row input[id^=vnom]{flex:1 1 60% !important;width:auto !important;min-width:0}
+  .vac-row button{margin-left:auto}
+  .vac-row input[type=date]{flex:1 1 38% !important;min-width:0 !important;width:auto !important}
+  .cycle-row > div:first-child{flex-wrap:wrap !important}
+  .cycle-row input[id^=cdate]{order:5;flex:1 1 100% !important;border-right:none !important;border-top:1px solid #e2e8f0 !important}
+  .cycle-row input[id^=csem]{flex:1 1 auto !important}
   /* Cycles mobile */
   .cycle-row { flex-wrap: wrap !important; }
   .cycle-row-save, .cycle-row-del { display: none !important; }
@@ -3507,7 +3515,7 @@ function renderParamsSection(){
       <button onclick="reloadVacancesAPI()" style="background:var(--teal-g);border:1px solid var(--teal);color:var(--teal);border-radius:6px;padding:3px 9px;font-size:0.68rem;font-weight:600;cursor:pointer;">🔄 Actualiser</button>
     </div>
     <div id="vacsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
-      ${vacs.map((v,i)=>`<div style="display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:8px;padding:7px 10px;font-size:0.76rem">
+      ${vacs.map((v,i)=>`<div class="vac-row" style="display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:8px;padding:7px 10px;font-size:0.76rem">
         <input value="${v.nom}" id="vnom${i}" style="width:100px;border:1.5px solid var(--border);border-radius:6px;padding:4px 7px;font-size:0.76rem;outline:none" onchange="saveVacancesNow()">
         <input type="date" value="${v.debut}" id="vdeb${i}" style="flex:1;border:1.5px solid var(--border);border-radius:6px;padding:4px 7px;font-size:0.74rem;outline:none" onchange="saveVacancesNow()">
         <span style="color:var(--muted)">→</span>
@@ -3670,6 +3678,13 @@ const PAGES_BAS=['aujourdhui','seances','baremes','appreciations'];
 function navMobile(id){
   const b=document.querySelector(`.nav-tab[onclick*="'${id}'"]`); if(!b) return;
   showPage(id,b); fermerPlus(); window.scrollTo(0,0);
+}
+function ouvrirFichesEleves(){
+  navMobile('appreciations');
+  const f=document.getElementById('apprFrame');
+  const aller=()=>{ try{ const c=f.contentDocument&&f.contentDocument.getElementById('cl-card'); if(c) c.scrollIntoView({block:'start'}); }catch(e){} };
+  if(f && f.contentDocument && f.contentDocument.readyState==='complete' && f.getAttribute('src')) setTimeout(aller,300);
+  else if(f) f.addEventListener('load',()=>setTimeout(aller,500),{once:true});
 }
 function majBottomNav(id){
   document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id || (b.dataset.page==='plus' && !PAGES_BAS.includes(id))));
@@ -5128,6 +5143,7 @@ document.addEventListener('click',e=>{
   </div>
   <div class="plus-actions">
     <button type="button" class="pa-main" onclick="fermerPlus();openAddModal()">+ Ajouter une APSA</button>
+    <button type="button" onclick="ouvrirFichesEleves()">👪 Fiches élèves (rendez-vous parents)</button>
     <button type="button" onclick="fermerPlus();toggleMobileSidebar()">👥 Élèves, créneaux et réglages</button>
     <button type="button" onclick="fermerPlus();telechargerPlanning()">📄 Télécharger le planning (PDF)</button>
     <button type="button" onclick="fermerPlus();exportAllData()">⬇️ Sauvegarde de secours</button>
