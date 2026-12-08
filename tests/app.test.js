@@ -93,3 +93,17 @@ describe("Tableau VMA : reprise de la VMA saisie dans le barème", () => {
     assert.equal(await p.inputValue("#vmaD0"), ""); // rien d'écrit dans le tableau lui-même
   });
 });
+
+describe("Tableau VMA : réglages mémorisés", () => {
+  it("durée, % de VMA et affichage restent sur la dernière valeur", async () => {
+    const p = await env.page("index.html", { stockage: { "eps-v2": APP } });
+    await p.evaluate(() => { document.body.insertAdjacentHTML("beforeend", '<div id="vmaTest"></div>'); document.getElementById("vmaTest").innerHTML = vmaHtml(); vmaRendre(); });
+    await p.fill("#vmaDur", "15"); await p.dispatchEvent("#vmaDur", "change");
+    await p.fill("#vmaPct", "80,100"); await p.dispatchEvent("#vmaPct", "change");
+    const r = await p.evaluate(() => [localStorage.getItem("vma-duree"), localStorage.getItem("vma-pct")]);
+    assert.deepEqual(r, ["15", "80,100"]);
+    await p.evaluate(() => { document.getElementById("vmaTest").innerHTML = vmaHtml(); });
+    assert.equal(await p.inputValue("#vmaDur"), "15");
+    assert.equal(await p.inputValue("#vmaPct"), "80,100");
+  });
+});

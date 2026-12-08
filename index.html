@@ -3130,9 +3130,9 @@ function vmaHtml(){
     ${L('Classe',`<select id="vmaCl" onchange="vmaRendre()" style="${st}">${['6e','5e','4e','3e'].map(c=>`<option>${c}</option>`).join('')}</select>`)}
     ${L('Test',`<select id="vmaN" onchange="vmaRendre()" style="${st}">${[1,2,3].map(c=>`<option value="${c}">Test ${c}</option>`).join('')}</select>`)}
     ${L('Piste (m)',`<input id="vmaLen" type="number" inputmode="numeric" value="${len}" oninput="vmaMaj()" style="${st}">`)}
-    ${L('Durée (min)',`<input id="vmaDur" type="text" inputmode="decimal" value="${localStorage.getItem('vma-duree')||'3'}" onchange="vmaRendre()" style="${st}">`)}
-    ${L('% de VMA (virgules)',`<input id="vmaPct" type="text" value="${localStorage.getItem('vma-pct')||'80,90,100'}" onchange="vmaRendre()" style="${st}">`,'grid-column:span 2')}
-    ${L('Afficher',`<select id="vmaMode" onchange="vmaRendre()" style="${st}"><option value="dist"${(localStorage.getItem('vma-mode')||'dist')==='dist'?' selected':''}>Distance</option><option value="temps"${localStorage.getItem('vma-mode')==='temps'?' selected':''}>Secondes / tour</option></select>`)}
+    ${L('Durée (min)',`<input id="vmaDur" type="text" inputmode="decimal" value="${localStorage.getItem('vma-duree')||'3'}" onchange="vmaRendre();vmaMaj()" style="${st}">`)}
+    ${L('% de VMA (virgules)',`<input id="vmaPct" type="text" value="${localStorage.getItem('vma-pct')||'80,90,100'}" onchange="vmaRendre();vmaMaj()" style="${st}">`,'grid-column:span 2')}
+    ${L('Afficher',`<select id="vmaMode" onchange="vmaRendre();vmaMaj()" style="${st}"><option value="dist"${(localStorage.getItem('vma-mode')||'dist')==='dist'?' selected':''}>Distance</option><option value="temps"${localStorage.getItem('vma-mode')==='temps'?' selected':''}>Secondes / tour</option></select>`)}
     ${L('Date',`<input id="vmaDate" type="date" oninput="vmaMaj()" style="${st}">`)}
     <button type="button" class="btn btn-teal" style="align-self:end;padding:7px 4px;font-size:0.8rem" onclick="vmaImprimer()">🖨️ PDF</button></div>
   <div id="vmaTable"></div>`;
