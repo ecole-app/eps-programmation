@@ -354,3 +354,32 @@ describe("Appréciation de classe d'après les appréciations individuelles", ()
     assert.doesNotMatch(r, /Très bon groupe|Poursuivez ainsi/);
   });
 });
+
+describe("Notes en plus : comportement et flash tests", () => {
+  const sto = { "eps-v2": { currentYear: ANNEE, plannings: { [ANNEE]: { P1: { "5e": [{ apsa: "Relais" }] } } }, periodesData: { [ANNEE]: [{ id: "P1", trimestre: 1 }] } }, ["eleves-" + ANNEE]: { "5e": ["Zitouni", "Kaïs"] }, ["notes-" + ANNEE]: { relais: { "5e": [{ prenom: "Zitouni", total: 16, max: 20 }, { prenom: "Kaïs", total: 16, max: 20 }] } } };
+  it("−0,5 par mauvaise attitude (sur 10, minimum 2) et la moyenne bouge", async () => {
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Kaïs", "T1").moy), 16);
+    await p.evaluate(() => { xAtt(1, 1); xAtt(1, 1); }); // Kaïs : 2 mauvaises attitudes → 9/10 = 18/20
+    const r = await p.evaluate(() => [notesEleve("5e", "Kaïs", "T1"), notesEleve("5e", "Zitouni", "T1")]);
+    assert.equal(r[0].compo, 9);
+    assert.equal(r[1].compo, 10); // le suivi est actif pour toute la classe
+    assert.equal(r[0].moy, 17); // (16 + 18) / 2
+    assert.equal(r[1].moy, 18); // (16 + 20) / 2
+    await p.evaluate(() => { for (let i = 0; i < 30; i++) xAtt(1, 1); });
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Kaïs", "T1").compo), 2);
+  });
+  it("un flash test s'ajoute, se retire, et compte comme une note", async () => {
+    const p = await env.page("appreciations.html", { stockage: sto });
+    await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
+    await p.fill("#cl-f0", "10"); await p.evaluate(() => xFlash(0));
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 13); // (16 + 10) / 2
+    await p.evaluate(() => xFlashSup(0, 0));
+    assert.equal(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").moy), 16);
+  });
+  it("les notes en plus partent dans le cloud", async () => {
+    const p = await env.page("index.html", { stockage: {} });
+    assert.equal(await p.evaluate((a) => isEpsKey("notes-extra-" + a), ANNEE), true);
+  });
+});

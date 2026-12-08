@@ -41,6 +41,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.5}
 .grb.on{background:var(--v);color:#fff;border-color:var(--v);font-weight:600}
 .brow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .cl-row{border-top:1px solid var(--b);padding:10px 0}
+.cl-x{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0;font-size:12px}.cl-x .a{padding:3px 8px;font-size:12px}.cl-x input{width:58px;padding:3px 5px;font-size:13px}.cl-xs{color:var(--m)}.cl-fl{background:#e8f1f1;border-radius:10px;padding:2px 7px;cursor:pointer}
 .cl-row .cl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
 .cl-row .cl-n{font-size:12px;color:var(--m)}
 .cl-row textarea{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid var(--b);border-radius:8px;padding:8px;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical}
@@ -932,9 +933,34 @@ function notesEleve(cl,nom,tr){
       if(res.sports.indexOf(k)<0){res.sports.push(k);res.notes.push(Math.round(e.total/e.max*200)/10);}
     });
   });
-  if(res.notes.length)res.moy=Math.round(res.notes.reduce(function(a,b){return a+b;},0)/res.notes.length*2)/2;
+  // Notes en plus : comportement (sur 10, −0,5 par mauvaise attitude, minimum 2) et flash tests (/20). Chacune compte comme une note.
+  var ex=((xLire()[cl]||{})[nom]||{})[tr]||{};
+  res.flash=ex.flash||[];res.att=ex.att||0;res.compo=xSuivi(cl,tr)?Math.max(2,10-0.5*res.att):null;
+  if(res.notes.length){
+    var all=res.notes.slice();
+    if(res.compo!=null)all.push(res.compo*2);
+    res.flash.forEach(function(f){all.push(f);});
+    res.moy=Math.round(all.reduce(function(a,b){return a+b;},0)/all.length*2)/2;
+  }
   return res;
 }
+// ── Notes en plus (comportement, flash tests) : notes-extra-<année> = {classe:{élève:{trimestre:{att,flash:[]}}}} ──
+function xKey(){var y=epsData().currentYear;return y?"notes-extra-"+y:null;}
+function xLire(){try{return JSON.parse(localStorage.getItem(xKey())||"{}")||{};}catch(e){return {};}}
+function xEcrire(X){var k=xKey();if(!k)return;localStorage.setItem(k,JSON.stringify(X));try{if(window.parent&&window.parent!==window&&window.parent.scheduleCloudSync)window.parent.scheduleCloudSync();}catch(e){}}
+// Le comportement compte pour toute la classe dès qu'un élève a une mauvaise attitude notée ce trimestre (les autres restent à 10/10).
+function xSuivi(cl,tr){var C=xLire()[cl]||{};return Object.keys(C).some(function(n){return ((C[n]||{})[tr]||{}).att>0;});}
+function xBarre(i,r){
+  var h='<div class="cl-x">Comportement <b>'+(r.compo==null?'—':String(r.compo).replace('.',',')+'/10')+'</b>'
+    +'<button class="a" onclick="xAtt('+i+',1)">−0,5</button>'+(r.att?'<button class="a" onclick="xAtt('+i+',-1)">↺</button>':'')
+    +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="Retirer">'+String(f).replace('.',',')+' ✕</span>';}).join('')
+    +'<input type="number" min="0" max="20" step="0.5" id="cl-f'+i+'" placeholder="/20"><button class="a" onclick="xFlash('+i+')">＋</button></div>';
+  return h;
+}
+function xModif(i,fn){var c=window.clCtx;if(!c)return;var nom=c.L[i],X=xLire();X[c.cl]=X[c.cl]||{};X[c.cl][nom]=X[c.cl][nom]||{};var e=X[c.cl][nom][c.tr]=X[c.cl][nom][c.tr]||{att:0,flash:[]};e.flash=e.flash||[];e.att=e.att||0;fn(e);xEcrire(X);renderClasse();}
+function xAtt(i,d){xModif(i,function(e){e.att=Math.max(0,e.att+d);});}
+function xFlash(i){var v=parseFloat(String(document.getElementById("cl-f"+i).value).replace(",","."));if(isNaN(v)||v<0||v>20)return;xModif(i,function(e){e.flash.push(v);});}
+function xFlashSup(i,j){xModif(i,function(e){e.flash.splice(j,1);});}
 // Les cases suivent la note, comme sur Luqmân Campus : la moyenne donne le ton,
 // les sports ne sont pas cités d'office : le prof les ajoute lui-même si besoin.
 function selDepuisNotes(r){
@@ -982,12 +1008,13 @@ function renderClasse(){
   // Garde les propositions non enregistrées (texte des cases) quand la liste est redessinée.
   window.clBrouillon=window.clBrouillon||{};
   [].forEach.call(box.querySelectorAll("textarea[data-k]"),function(t){if(!t.readOnly)window.clBrouillon[t.getAttribute("data-k")]=t.value;});
+  window.clCtx={cl:cl,tr:tr,L:L};
   box.innerHTML=L.map(function(nom,i){
     var r=notesEleve(cl,nom,tr)||{notes:[],abs:[],moy:null},ex=apprExistante(nom,cl,tr);
     var info=r.moy!=null?r.moy+"/20"+(r.abs.length?" · absent(e) sur un cycle":""):(r.abs.length?"absent(e)":"aucune note");
     var nm=escH(nom),kk=cl+"|"+tr+"|"+nom,ta='<textarea rows="4" id="cl-t'+i+'" data-k="'+escH(kk)+'" oninput="clCompte('+i+')"'+(ex?' readonly':'')+' placeholder="Pas encore d\'appréciation">'+escH(ex?ex.phrase:(window.clBrouillon[kk]||""))+'</textarea>';
     var bt=ex?'<button class="a" onclick="ouvrirForm('+i+')">✏️ Modifier</button>':'<button class="a" onclick="proposerUn('+i+')">⚡ Proposer</button><button class="a" onclick="ouvrirForm('+i+')">✏️ Ajuster</button><button class="a p" onclick="enregistrerUn('+i+')">💾 Enregistrer</button>';
-    return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+nm+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · 🔒 enregistrée':'')+'</span></div>'+ta+
+    return '<div class="cl-row'+(ex?' fait':'')+'"><div class="cl-h"><span>'+nm+'</span><span class="cl-n"'+(r.moy==null&&!r.abs.length?' style="color:#A32D2D"':'')+'>'+info+(ex?' · 🔒 enregistrée':'')+'</span></div>'+xBarre(i,r)+ta+
       '<div class="brow" style="margin-top:4px;align-items:center">'+bt+'<button class="a" id="cl-cp'+i+'" onclick="copierUn('+i+')">📋 Copier</button><span class="cl-c" id="cl-c'+i+'"></span></div></div>';
   }).join("");
   L.forEach(function(_,i){clCompte(i);});

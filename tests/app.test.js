@@ -107,3 +107,15 @@ describe("Tableau VMA : réglages mémorisés", () => {
     assert.equal(await p.inputValue("#vmaPct"), "80,100");
   });
 });
+
+describe("Participation depuis l'onglet Séances (3e)", () => {
+  it("chaque séance de 3e a un bouton ✍️ qui ouvre la saisie, les autres classes n'en ont pas", async () => {
+    const p = await env.page("index.html", { stockage: { "eps-v2": APP, ["eleves-" + ANNEE]: JSON.stringify({ "3e": ["Adam"] }) } });
+    const cnt = (cl) => p.evaluate((cl) => { const s = document.getElementById("seancesClasse"); s.value = cl; document.getElementById("seancesCycle").value = "all"; renderSeances(); return document.querySelectorAll('#seancesContent button[title^="Note de participation"]').length; }, cl);
+    assert.ok(await cnt("3e") > 0);
+    assert.equal(await cnt("6e"), 0);
+    await cnt("3e");
+    await p.evaluate(() => document.querySelector('#seancesContent button[title^="Note de participation"]').click());
+    assert.equal(await p.isVisible("#modalParticip"), true);
+  });
+});
