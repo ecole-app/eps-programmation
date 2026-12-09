@@ -452,4 +452,11 @@ describe("Fiche rendez-vous parents", () => {
     await p.evaluate(() => feClasse("3e"));
     assert.match(await p.locator("#fe-l").innerText(), /Sami/);
   });
+  it("la fiche ne fait pas défiler la page derrière quand on la fait glisser", async () => {
+    const sto = { "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6e": ["Aya"] } };
+    const p = await env.page("appreciations.html?vue=fiches", { stockage: sto });
+    await p.locator("#fe-l > div").first().click();
+    const c = await p.evaluate(() => [getComputedStyle(document.getElementById("rdv-ov")).overscrollBehaviorY, getComputedStyle(document.querySelector("#rdv-ov [style*='overflow']")).overscrollBehaviorY]);
+    assert.deepEqual(c, ["contain", "contain"]);
+  });
 });
