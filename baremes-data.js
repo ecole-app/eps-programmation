@@ -617,7 +617,7 @@ const SPORTS = [
         { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'Départ pieds joints, 5 bonds alternés, 2 essais, meilleure distance',
           sous:null,
           table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
-        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon dégonflé (20 m max) ou vortex. Grille filles à -20 %.",
+        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon (20 m max) ou vortex. Grille filles à -20 %.",
           sous:null, vortexG:[30,24,18,12],
           table:[['≥ 20 m','5'],['16–20 m','4'],['12–16 m','3'],['8–12 m','2'],['< 8 m','1']] },
         { id:'role', label:'⏱ Juge / chronométreur', max:3, hint:'Chronomètre ou mesure ses camarades et note les résultats',
@@ -638,7 +638,7 @@ const SPORTS = [
         { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'5 bonds alternés avec élan réduit (3 pas), 2 essais',
           sous:null,
           table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
-        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 5 pas maximum, 2 essais. Matériel au choix : ballon dégonflé (20 m max) ou vortex. Grille filles à -20 %.",
+        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 5 pas maximum, 2 essais. Matériel au choix : ballon (20 m max) ou vortex. Grille filles à -20 %.",
           sous:null, vortexG:[36,30,24,18],
           table:[['≥ 20 m','5'],['16–20 m','4'],['12–16 m','3'],['8–12 m','2'],['< 8 m','1']] },
         { id:'projet', label:'🎯 Projet', max:3, hint:'Total des 3 épreuves (sur 15) annoncé avant le combiné',
@@ -1003,7 +1003,7 @@ const NIVEAUX = {
   },
 
   combine: {
-    '6e': { epreuve: "Combiné : 30 m départ arrêté + 5 bonds sur herbe + lancer (ballon dégonflé ou vortex). 2 essais par épreuve, meilleur retenu." },
+    '6e': { epreuve: "Combiné : 30 m départ arrêté + 5 bonds sur herbe + lancer (ballon ou vortex). 2 essais par épreuve, meilleur retenu." },
     '5e': {
       ca_texte: "Réaliser un combiné course + bonds + lancer et annoncer son total avant l'épreuve. Juger et mesurer.",
       epreuve: "Combiné : 40 m + 5 bonds sur herbe + vortex. Total de points annoncé avant l'épreuve.",
@@ -1024,7 +1024,7 @@ const NIVEAUX = {
   }
 };
 
-// ── Lancer du combiné : ballon dégonflé (20 m max) ou vortex, grille garçons / filles (filles = 80 % des seuils garçons) ──
+// ── Lancer du combiné : ballon (20 m max) ou vortex, grille garçons / filles (filles = 80 % des seuils garçons) ──
 function tableSeuils(t){
   const f=x=>String(x).replace('.',',');
   return [['≥ '+f(t[0])+' m','5'],[f(t[1])+'–'+f(t[0])+' m','4'],[f(t[2])+'–'+f(t[1])+' m','3'],[f(t[3])+'–'+f(t[2])+' m','2'],['< '+f(t[3])+' m','1']];
@@ -1033,7 +1033,7 @@ function seuilsFilles(t){ return t.map(x=>Math.round(x*0.8*2)/2); }
 function construireVariantes(vortexG){
   const ballonG=[20,16,12,8];
   return {
-    ballon: { label:'Ballon dégonflé', G:tableSeuils(ballonG), F:tableSeuils(seuilsFilles(ballonG)) },
+    ballon: { label:'Ballon', G:tableSeuils(ballonG), F:tableSeuils(seuilsFilles(ballonG)) },
     vortex: { label:'Vortex', G:tableSeuils(vortexG), F:tableSeuils(seuilsFilles(vortexG)) }
   };
 }

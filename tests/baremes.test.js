@@ -346,6 +346,6 @@ describe("Combiné : saut à 10 m, lancer ballon / vortex, grille filles", () =>
   it("le tableau affiché suit le matériel et le genre", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });
     await p.evaluate(() => { document.getElementById("combine-c3-prenom").value = "Aya"; setMateriel("combine", "c3", "ballon"); });
-    assert.match(await p.locator("#combine-c3-grille-lancer").innerText(), /Grille filles · Ballon dégonflé : ≥ 16 m = 5/);
+    assert.match(await p.locator("#combine-c3-grille-lancer").innerText(), /Grille filles · Ballon : ≥ 16 m = 5/);
   });
 });
