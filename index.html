@@ -4535,6 +4535,8 @@ function countTeachingWeeks(startMonday, endMonday, vacs){
   }
   return n;
 }
+// « 8h50 » doit passer avant « 10h55 » : on compare en minutes, pas en texte
+function heureEnMin(h){const m=String(h||'').match(/(\d+)\s*[h:]\s*(\d*)/);return m?(+m[1])*60+(+m[2]||0):9999;}
 function getAujourdhuiInfo(){
   const JOURS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
   const today = new Date(); today.setHours(0,0,0,0);
@@ -4615,7 +4617,7 @@ function getAujourdhuiInfo(){
       }
     });
   });
-  results.sort((a,b)=> (a.slot.debut||'').localeCompare(b.slot.debut||''));
+  results.sort((a,b)=> heureEnMin(a.slot.debut)-heureEnMin(b.slot.debut));
   return {jourAuj, today, weekend:false, vacances:null, results};
 }
 function renderAujourdhui(){

@@ -143,3 +143,11 @@ describe("Menu Plus", () => {
     assert.equal(await p.evaluate(() => Math.round(window.scrollY)), 400);
   });
 });
+
+describe("Ordre des cours du jour", () => {
+  it("8h50 passe avant 10h55 (tri par heure, pas par texte)", async () => {
+    const p = await env.page("index.html", { stockage: {} });
+    const t = await p.evaluate(() => ["10h55", "8h50", "14h00", "9h05"].sort((a, b) => heureEnMin(a) - heureEnMin(b)));
+    assert.deepEqual(t, ["8h50", "9h05", "10h55", "14h00"]);
+  });
+});
