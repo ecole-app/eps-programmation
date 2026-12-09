@@ -308,6 +308,7 @@ function setClasse(cl){
   coUpdateBareme('c4');
   majNav();
   remplirNoms();
+  try{ majLancer('combine','c3'); majLancer('combine','c4'); }catch(e){}
 }
 const state = {};
 SPORTS.forEach(s => { state[s.id] = { c3:{ eleves:[], scores:{} }, c4:{ eleves:[], scores:{} } }; });
@@ -467,6 +468,7 @@ function buildPanels() {
     container.appendChild(panel);
     ['c3','c4'].forEach(cyc => initBtns(s,cyc));
   });
+  ['c3','c4'].forEach(cyc => { try{ majLancer('combine',cyc); }catch(e){} });
   // CO config blocks
   ['c3','c4'].forEach(function(cyc) {
     var block = document.getElementById('course-orientation-'+cyc+'-block');
@@ -559,7 +561,8 @@ function buildPanelHTML(s) {
           </div>
           <p class="critere-hint" id="${s.id}-${cyc}-hint-${c.id}">${c.hint||''}</p>
           ${(s.id==='course-longue'&&c.id==='projet')?`<div class="auto-row"><input type="number" inputmode="numeric" min="0" style="width:80px" id="${s.id}-${cyc}-tours" placeholder="Tours" oninput="projetDistance('${s.id}','${cyc}')"><b>+</b><input type="number" inputmode="numeric" min="0" style="width:80px" id="${s.id}-${cyc}-m" placeholder="mètres" oninput="projetDistance('${s.id}','${cyc}')"><span class="auto-res" id="${s.id}-${cyc}-pinfo"></span></div>`:''}
-          ${(()=>{const t=window.BaremeAuto&&BaremeAuto.tableau(s.id,c); return t?`<div class="auto-row"><input type="number" inputmode="decimal" step="any" min="0" id="${s.id}-${cyc}-mes-${c.id}" placeholder="Mesure (${t.unite||'valeur'})" oninput="autoNote('${s.id}','${cyc}','${c.id}',this.value)"><span class="auto-res" id="${s.id}-${cyc}-res-${c.id}"></span></div>`:'';})()}
+          ${(()=>{const t=window.BaremeAuto&&BaremeAuto.tableau(s.id,c.variantes?critVar(s.id,cyc,c):c); return t?`<div class="auto-row"><input type="number" inputmode="decimal" step="any" min="0" id="${s.id}-${cyc}-mes-${c.id}" placeholder="Mesure (${t.unite||'valeur'})" oninput="autoNote('${s.id}','${cyc}','${c.id}',this.value)"><span class="auto-res" id="${s.id}-${cyc}-res-${c.id}"></span></div>`:'';})()}
+          ${c.variantes?`<div class="auto-row"><label for="${s.id}-${cyc}-materiel" style="font-size:.8rem">Matériel</label><select id="${s.id}-${cyc}-materiel" onchange="setMateriel('${s.id}','${cyc}',this.value)"><option value="ballon">Ballon dégonflé</option><option value="vortex">Vortex</option></select></div><p class="critere-hint" id="${s.id}-${cyc}-grille-${c.id}"></p>`:''}
           ${c.terrains?`<div class="terrains" data-sid="${s.id}" data-cyc="${cyc}" data-cid="${c.id}"></div>`:''}
           <div class="pts-row" id="${s.id}-${cyc}-btn-${c.id}"></div>
         </div>`;
@@ -575,7 +578,7 @@ function buildPanelHTML(s) {
           <div class="eleve-nav"><button type="button" class="eleve-pas" onclick="elevePas('${s.id}','${cyc}',-1)" aria-label="Élève précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><select class="eleve-select" data-sid="${s.id}" data-cyc="${cyc}" onchange="choisirEleve('${s.id}','${cyc}',this.value)"></select><button type="button" class="eleve-pas" onclick="elevePas('${s.id}','${cyc}',1)" aria-label="Élève suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
           <input class="prenom-input" type="text" id="${s.id}-${cyc}-prenom"
             placeholder="ex : Karim ou 7" autocomplete="off" list="${s.id}-${cyc}-noms"
-            oninput="checkReady('${s.id}','${cyc}')"/>
+            oninput="checkReady('${s.id}','${cyc}');${s.id==='combine'?`majLancer('combine','${cyc}')`:''}"/>
           <datalist id="${s.id}-${cyc}-noms" data-cyc="${cyc}"></datalist>
           <div id="${s.id}-${cyc}-adapte" hidden style="margin-top:8px;background:rgba(217,138,0,.16);color:#8a5200;border-radius:9px;padding:8px 11px;font-size:.82rem;font-weight:700">♿ Barème adapté pour cet élève (PAI/PAP)</div>
           ${saisieCriteres}
@@ -1193,6 +1196,7 @@ function choisirEleve(sid,cyc,nom){
   sauverCourant(sid,cyc);
   chargerNotes(sid,cyc,nom);
   i.value=nom; checkReady(sid,cyc);
+  if(sid==='combine') majLancer(sid,cyc);
 }
 // ── Note automatique : on tape la mesure, la note se déduit du barème de la classe (tolérance pour un élève adapté) ──
 function setScoreUI(sid,cyc,key,val){
@@ -1201,9 +1205,29 @@ function setScoreUI(sid,cyc,key,val){
   const btns=cont.querySelectorAll('.pts-btn'); btns.forEach(b=>b.classList.remove('sel'));
   if(val!==null){ const b=val==='na'?btns[btns.length-1]:btns[val]; if(b) b.classList.add('sel'); }
 }
+// ── Lancer du combiné : le tableau dépend du matériel (ballon / vortex) et du genre de l'élève (grille filles) ──
+function matLancer(sid,cyc){ try{ return (state[sid][cyc].materiel)||localStorage.getItem('combine-materiel')||'ballon'; }catch(e){ return 'ballon'; } }
+function genreEleve(cyc,nom){
+  try{ const y=anneeCourante(); if(!y||!nom) return ''; const g=JSON.parse(localStorage.getItem('genres-'+y)||'{}'); return ((g[clDeCyc(cyc)]||{})[nom])||''; }catch(e){ return ''; }
+}
+function critVar(sid,cyc,c){
+  if(!c||!c.variantes) return c;
+  const v=c.variantes[matLancer(sid,cyc)]||c.variantes.ballon;
+  const nom=resoudrePrenom(cyc, document.getElementById(`${sid}-${cyc}-prenom`)?.value);
+  return Object.assign({}, c, { table: genreEleve(cyc,nom)==='F' ? v.F : v.G });
+}
+function majLancer(sid,cyc){
+  const sport=SPORTS.find(x=>x.id===sid); const c=sport&&eff(sport,cyc).criteres.find(x=>x.variantes); if(!c) return;
+  const sel=document.getElementById(`${sid}-${cyc}-materiel`); if(sel) sel.value=matLancer(sid,cyc);
+  const nom=resoudrePrenom(cyc, document.getElementById(`${sid}-${cyc}-prenom`)?.value), f=genreEleve(cyc,nom)==='F';
+  const t=critVar(sid,cyc,c).table, g=document.getElementById(`${sid}-${cyc}-grille-${c.id}`);
+  if(g) g.textContent=(f?'Grille filles':'Grille garçons')+' · '+c.variantes[matLancer(sid,cyc)].label+' : '+t.map(r=>r[0]+' = '+r[1]).join(' · ');
+  const i=document.getElementById(`${sid}-${cyc}-mes-${c.id}`); if(i&&String(i.value).trim()!=='') autoNote(sid,cyc,c.id,i.value);
+}
+function setMateriel(sid,cyc,v){ state[sid][cyc].materiel=v; try{ localStorage.setItem('combine-materiel',v); }catch(e){} majLancer(sid,cyc); }
 function critAuto(sid,cyc,cid){
   const sport=SPORTS.find(x=>x.id===sid); const c=eff(sport,cyc).criteres.find(x=>x.id===cid);
-  return c?BaremeAuto.tableau(sid,c):null;
+  return c?BaremeAuto.tableau(sid,critVar(sid,cyc,c)):null;
 }
 function autoNote(sid,cyc,cid,val){
   const st=state[sid][cyc]; st.mesures=st.mesures||{};

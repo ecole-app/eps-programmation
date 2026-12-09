@@ -617,9 +617,9 @@ const SPORTS = [
         { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'Départ pieds joints, 5 bonds alternés, 2 essais, meilleure distance',
           sous:null,
           table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
-        { id:'lancer', label:'🌀 Lancer de vortex', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Vortex pas fait : NE",
-          sous:null,
-          table:[['≥ 30 m','5'],['24–30 m','4'],['18–24 m','3'],['12–18 m','2'],['< 12 m','1']] },
+        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon dégonflé (20 m max) ou vortex. Grille filles à -20 %.",
+          sous:null, vortexG:[30,24,18,12],
+          table:[['≥ 20 m','5'],['16–20 m','4'],['12–16 m','3'],['8–12 m','2'],['< 8 m','1']] },
         { id:'role', label:'⏱ Juge / chronométreur', max:3, hint:'Chronomètre ou mesure ses camarades et note les résultats',
           sous:null,
           table:[['Mesures justes, notées sans aide','3'],['Mesures justes avec un peu d’aide','2'],['Mesures approximatives','1'],['Absent','0']] },
@@ -637,10 +637,10 @@ const SPORTS = [
           table:[['< 6,2 s','5'],['6,2–6,7 s','4'],['6,7–7,2 s','3'],['7,2–7,8 s','2'],['> 7,8 s','1']] },
         { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'5 bonds alternés avec élan réduit (3 pas), 2 essais',
           sous:null,
-          table:[['≥ 11 m','5'],['10–11 m','4'],['9–10 m','3'],['8–9 m','2'],['< 8 m','1']] },
-        { id:'lancer', label:'🌀 Lancer de vortex', max:5, hint:"Élan de 5 pas maximum, 2 essais. Vortex pas fait : NE",
-          sous:null,
-          table:[['≥ 36 m','5'],['30–36 m','4'],['24–30 m','3'],['18–24 m','2'],['< 18 m','1']] },
+          table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
+        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 5 pas maximum, 2 essais. Matériel au choix : ballon dégonflé (20 m max) ou vortex. Grille filles à -20 %.",
+          sous:null, vortexG:[36,30,24,18],
+          table:[['≥ 20 m','5'],['16–20 m','4'],['12–16 m','3'],['8–12 m','2'],['< 8 m','1']] },
         { id:'projet', label:'🎯 Projet', max:3, hint:'Total des 3 épreuves (sur 15) annoncé avant le combiné',
           sous:null,
           table:[['Écart ≤ 1 point','3'],['Écart de 2 points','2'],['Écart de 3 points','1'],['Écart > 3 points','0']] },
@@ -1003,14 +1003,13 @@ const NIVEAUX = {
   },
 
   combine: {
-    '6e': { epreuve: "Combiné : 30 m départ arrêté + 5 bonds sur herbe + lancer de vortex (si le vortex n'est pas fait : NE). 2 essais par épreuve, meilleur retenu." },
+    '6e': { epreuve: "Combiné : 30 m départ arrêté + 5 bonds sur herbe + lancer (ballon dégonflé ou vortex). 2 essais par épreuve, meilleur retenu." },
     '5e': {
       ca_texte: "Réaliser un combiné course + bonds + lancer et annoncer son total avant l'épreuve. Juger et mesurer.",
       epreuve: "Combiné : 40 m + 5 bonds sur herbe + vortex. Total de points annoncé avant l'épreuve.",
       crit: {
         course: { table: [['< 6,4 s','5'],['6,4–6,9 s','4'],['6,9–7,4 s','3'],['7,4–8 s','2'],['> 8 s','1']] },
-        saut: { table: [['≥ 10,5 m','5'],['9,5–10,5 m','4'],['8,5–9,5 m','3'],['7,5–8,5 m','2'],['< 7,5 m','1']] },
-        lancer: { table: [['≥ 33 m','5'],['27–33 m','4'],['21–27 m','3'],['15–21 m','2'],['< 15 m','1']] }
+        lancer: { vortexG: [33,27,21,15] }
       }
     },
     '4e': {},
@@ -1019,12 +1018,30 @@ const NIVEAUX = {
       epreuve: "Combiné : 40 m + 5 bonds sur herbe + vortex. Projet de total annoncé et justifié.",
       crit: {
         course: { table: [['< 6 s','5'],['6–6,5 s','4'],['6,5–7 s','3'],['7–7,6 s','2'],['> 7,6 s','1']] },
-        saut: { table: [['≥ 11,5 m','5'],['10,5–11,5 m','4'],['9,5–10,5 m','3'],['8,5–9,5 m','2'],['< 8,5 m','1']] },
-        lancer: { table: [['≥ 40 m','5'],['33–40 m','4'],['27–33 m','3'],['20–27 m','2'],['< 20 m','1']] }
+        lancer: { vortexG: [40,33,27,20] }
       }
     }
   }
 };
+
+// ── Lancer du combiné : ballon dégonflé (20 m max) ou vortex, grille garçons / filles (filles = 80 % des seuils garçons) ──
+function tableSeuils(t){
+  const f=x=>String(x).replace('.',',');
+  return [['≥ '+f(t[0])+' m','5'],[f(t[1])+'–'+f(t[0])+' m','4'],[f(t[2])+'–'+f(t[1])+' m','3'],[f(t[3])+'–'+f(t[2])+' m','2'],['< '+f(t[3])+' m','1']];
+}
+function seuilsFilles(t){ return t.map(x=>Math.round(x*0.8*2)/2); }
+function construireVariantes(vortexG){
+  const ballonG=[20,16,12,8];
+  return {
+    ballon: { label:'Ballon dégonflé', G:tableSeuils(ballonG), F:tableSeuils(seuilsFilles(ballonG)) },
+    vortex: { label:'Vortex', G:tableSeuils(vortexG), F:tableSeuils(seuilsFilles(vortexG)) }
+  };
+}
+function appliquerVariantes(c){
+  if(c && c.vortexG){ c.variantes=construireVariantes(c.vortexG); c.table=c.variantes.ballon.G; }
+  return c;
+}
+SPORTS.filter(x=>x.id==='combine').forEach(x=>{ ['c3','c4'].forEach(k=>{ if(x[k]) x[k].criteres.forEach(appliquerVariantes); }); });
 
 // Barème effectif d'une APSA pour une classe : critères du cycle + exigences de la classe.
 function baremeNiveau(s, cl){
@@ -1038,6 +1055,6 @@ function baremeNiveau(s, cl){
     seances: n.seances || base.seances,
     ca_texte: n.ca_texte || base.ca_texte,
     epreuve: n.epreuve || base.epreuve || '',
-    criteres: base.criteres.map(c => crit[c.id] ? Object.assign({}, c, crit[c.id]) : c)
+    criteres: base.criteres.map(c => crit[c.id] ? appliquerVariantes(Object.assign({}, c, crit[c.id])) : c)
   };
 }

@@ -314,3 +314,38 @@ describe("Course longue : VMA reprise des notes du barème", () => {
     assert.deepEqual(r, { m: 950, v: 9.5 });
   });
 });
+
+describe("Combiné : saut à 10 m, lancer ballon / vortex, grille filles", () => {
+  const stockage = () => ({ "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6e": ["Aya", "Bilal"] }, ["genres-" + ANNEE]: { "6e": { Aya: "F", Bilal: "M" } } });
+  it("saut : 10 m ou plus donne 5/5 dans toutes les classes", async () => {
+    const p = await env.page("baremes.html", { stockage: stockage() });
+    const r = await p.evaluate(() => ["6e", "5e", "4e", "3e"].map((cl) => baremeNiveau(SPORTS.find((x) => x.id === "combine"), cl).criteres.find((c) => c.id === "saut").table[0][0]));
+    assert.deepEqual(r, ["≥ 10 m", "≥ 10 m", "≥ 10 m", "≥ 10 m"]);
+  });
+  it("lancer au ballon : 20 m = 5 pts pour un garçon, 16 m = 5 pts pour une fille", async () => {
+    const p = await env.page("baremes.html", { stockage: stockage() });
+    const note = async (nom, val, mat) => p.evaluate(([n, v, m]) => {
+      document.getElementById("combine-c3-prenom").value = n; setMateriel("combine", "c3", m);
+      const t = critAuto("combine", "c3", "lancer"); return BaremeAuto.points(t, v, false).pts;
+    }, [nom, val, mat]);
+    assert.equal(await note("Bilal", 20, "ballon"), 5);
+    assert.equal(await note("Bilal", 16, "ballon"), 4);
+    assert.equal(await note("Aya", 16, "ballon"), 5);
+    assert.equal(await note("Aya", 13, "ballon"), 4);
+  });
+  it("lancer au vortex : grille garçons 30 m = 5 pts, filles 24 m = 5 pts en 6e", async () => {
+    const p = await env.page("baremes.html", { stockage: stockage() });
+    const note = async (nom, val) => p.evaluate(([n, v]) => {
+      document.getElementById("combine-c3-prenom").value = n; setMateriel("combine", "c3", "vortex");
+      return BaremeAuto.points(critAuto("combine", "c3", "lancer"), v, false).pts;
+    }, [nom, val]);
+    assert.equal(await note("Bilal", 30), 5);
+    assert.equal(await note("Bilal", 24), 4);
+    assert.equal(await note("Aya", 24), 5);
+  });
+  it("le tableau affiché suit le matériel et le genre", async () => {
+    const p = await env.page("baremes.html", { stockage: stockage() });
+    await p.evaluate(() => { document.getElementById("combine-c3-prenom").value = "Aya"; setMateriel("combine", "c3", "ballon"); });
+    assert.match(await p.locator("#combine-c3-grille-lancer").innerText(), /Grille filles · Ballon dégonflé : ≥ 16 m = 5/);
+  });
+});
