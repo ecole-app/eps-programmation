@@ -614,7 +614,7 @@ const SPORTS = [
         { id:'course', label:'⚡ Course 30 m', max:5, hint:'Départ arrêté, 2 essais, meilleur temps',
           sous:null,
           table:[['< 5 s','5'],['5–5,4 s','4'],['5,4–5,8 s','3'],['5,8–6,3 s','2'],['> 6,3 s','1']] },
-        { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'Départ pieds joints, 5 bonds alternés, 2 essais, meilleure distance',
+        { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'5 sauts pieds joints enchaînés, 2 essais, meilleure distance (mesure à la trace la plus proche)',
           sous:null,
           table:[['≥ 8,5 m','5'],['7,5–8,5 m','4'],['6,5–7,5 m','3'],['5,5–6,5 m','2'],['< 5,5 m','1']] },
         { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon (16 m max) ou vortex. Grille filles à -20 %.",
@@ -635,7 +635,7 @@ const SPORTS = [
         { id:'course', label:'⚡ Course 40 m', max:5, hint:'Départ en appuis décalés, 2 essais, meilleur temps',
           sous:null,
           table:[['< 6,2 s','5'],['6,2–6,7 s','4'],['6,7–7,2 s','3'],['7,2–7,8 s','2'],['> 7,8 s','1']] },
-        { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'5 bonds alternés avec élan réduit (3 pas), 2 essais',
+        { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'5 sauts pieds joints enchaînés, 2 essais, meilleure distance (mesure à la trace la plus proche)',
           sous:null,
           table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
         { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 5 pas maximum, 2 essais. Matériel au choix : ballon (20 m max) ou vortex. Grille filles à -20 %.",
@@ -1003,10 +1003,10 @@ const NIVEAUX = {
   },
 
   combine: {
-    '6e': { epreuve: "Combiné : 30 m départ arrêté + 5 bonds sur herbe + lancer (ballon ou vortex). 2 essais par épreuve, meilleur retenu." },
+    '6e': { epreuve: "Combiné : 30 m départ arrêté + 5 bonds pieds joints + lancer (ballon ou vortex). 2 essais par épreuve, meilleur retenu." },
     '5e': {
       ca_texte: "Réaliser un combiné course + bonds + lancer et annoncer son total avant l'épreuve. Juger et mesurer.",
-      epreuve: "Combiné : 40 m + 5 bonds sur herbe + vortex. Total de points annoncé avant l'épreuve.",
+      epreuve: "Combiné : 40 m + 5 bonds pieds joints + lancer (ballon ou vortex). Total de points annoncé avant l'épreuve.",
       crit: {
         course: { table: [['< 6,4 s','5'],['6,4–6,9 s','4'],['6,9–7,4 s','3'],['7,4–8 s','2'],['> 8 s','1']] },
         lancer: { vortexG: [33,27,21,15] }
@@ -1015,7 +1015,7 @@ const NIVEAUX = {
     '4e': {},
     '3e': {
       ca_texte: "Planifier son combiné (où gagner des points), le réaliser et analyser l'écart avec son projet.",
-      epreuve: "Combiné : 40 m + 5 bonds sur herbe + vortex. Projet de total annoncé et justifié.",
+      epreuve: "Combiné : 40 m + 5 bonds pieds joints + lancer (ballon ou vortex). Projet de total annoncé et justifié.",
       crit: {
         course: { table: [['< 6 s','5'],['6–6,5 s','4'],['6,5–7 s','3'],['7–7,6 s','2'],['> 7,6 s','1']] },
         lancer: { vortexG: [40,33,27,20] }
