@@ -40,3 +40,28 @@ describe("QCM flash test", () => {
     assert.equal(await p.locator(".page").count(), 2);
   });
 });
+
+describe("QCM : correction dans l'appli", () => {
+  it("5 cases remplies = note /5 enregistrée pour l'élève", async () => {
+    const p = await env.page("qcm.html?sport=badminton&classe=5e&tr=T2&mode=c", { stockage: STOCK });
+    const row = p.locator(".el").first();
+    for (let q = 0; q < 4; q++) await row.locator(".cs button").nth(q).click();
+    assert.equal((await p.locator(".el .sc").first().innerText()).trim(), "–");
+    await p.locator(".el").first().locator(".cs button").nth(4).click();
+    await p.locator(".el").first().locator(".cs button").nth(4).click(); // 2e appui : faux
+    assert.equal((await p.locator(".el .sc").first().innerText()).trim(), "4/5");
+    const X = await p.evaluate((y) => JSON.parse(localStorage.getItem("notes-extra-" + y)), ANNEE);
+    assert.deepEqual(X["5e"].Aya.T2.qcm.badminton, [1, 1, 1, 1, 0]);
+  });
+  it("la note du QCM apparaît dans les flash tests de l'élève (Appréciations)", async () => {
+    const st = { ...STOCK, ["notes-extra-" + ANNEE]: { "5e": { Aya: { T2: { att: 0, flash: [3], qcm: { badminton: [1, 1, 1, 1, 0], rugby: [1, null, null, null, null] } } } } } };
+    const p = await env.page("appreciations.html", { stockage: st });
+    const r = await p.evaluate(() => notesEleve("5e", "Aya", "T2").flash);
+    assert.deepEqual(r, [3, 4]);
+  });
+  it("la page QCM est dans le menu +", async () => {
+    const p = await env.page("index.html", { stockage: STOCK, mobile: true });
+    assert.ok(await p.evaluate(() => !!document.querySelector(".plus-actions button[onclick*=\"navMobile('qcm')\"]")));
+    assert.ok(await p.evaluate(() => !!document.getElementById("qcmFrame")));
+  });
+});

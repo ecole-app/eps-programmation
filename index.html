@@ -999,7 +999,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
   .alert-panel{bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom,0px)) !important}
   /* Barèmes et appréciations : la page interne occupe tout l'écran disponible */
   #baremesFrame{height:calc(100dvh - 52px - var(--bnav-h) - 1.75rem - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;min-height:420px !important;border-radius:10px !important}
-  #apprFrame{height:calc(100dvh - 52px - var(--bnav-h) - 4.5rem - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;min-height:420px !important;border-radius:10px !important}
+  #qcmFrame,#apprFrame{height:calc(100dvh - 52px - var(--bnav-h) - 4.5rem - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;min-height:420px !important;border-radius:10px !important}
   /* Planning : une classe à la fois */
   .pl-cl{display:flex;gap:6px;margin-bottom:8px}
   .pl-cl button{flex:1;min-height:40px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);font-weight:800;font-size:0.9rem;cursor:pointer;color:var(--text)}
@@ -1061,6 +1061,7 @@ a.da-card{text-decoration:none;color:inherit;margin-top:8px}
     <button class="nav-tab" onclick="showPage('baremes',this)">🎯 Barèmes</button>
     <button class="nav-tab" onclick="showPage('appreciations',this)">💬 Appréciations</button>
     <button class="nav-tab" onclick="showPage('documents',this)">📁 Documents</button>
+    <button class="nav-tab" onclick="showPage('qcm',this)">📝 QCM</button>
   </div>
   <div class="h-actions">
     <button class="alert-btn" id="alertBtn" onclick="toggleAlertPanel()">⚠️ <span class="alert-count" id="alertCount">0</span></button>
@@ -1200,6 +1201,9 @@ a.da-card{text-decoration:none;color:inherit;margin-top:8px}
   </div>
 
   <!-- ══ PAGE APPRÉCIATIONS (outil isolé dans une iframe : appreciations.html / appreciations-ia.html, mêmes données) ══ -->
+  <div class="page" id="page-qcm">
+    <iframe id="qcmFrame" title="QCM flash test" style="width:100%;height:calc(100vh - 150px);min-height:520px;border:0;border-radius:12px;background:#fff"></iframe>
+  </div>
   <div class="page" id="page-documents">
     <div class="page-header">
       <div>
@@ -3600,7 +3604,7 @@ function rafraichirIframesEleves(){
 // Hauteur des onglets Appréciations / Barèmes (iframes) : mesurée dans le même repère que le pied de page,
 // donc juste même quand l'affichage est agrandi automatiquement (zoom) sur téléphone.
 function ajusterFrames(){
-  ['apprFrame','baremesFrame'].forEach(id=>{
+  ['apprFrame','baremesFrame','qcmFrame'].forEach(id=>{
     const f=document.getElementById(id); if(!f||!f.offsetParent) return;
     try{
       f.style.setProperty('min-height','0px','important');
@@ -3637,6 +3641,8 @@ function showPage(id,btn){
   if(id==='appreciations'){const f=document.getElementById('apprFrame');const surFiches=(f?.getAttribute('src')||'').includes('vue=fiches');if(f&&(!f.getAttribute('src')||(surFiches&&!window._fichesDemande)))setApprVersion(apprVersion);window._fichesDemande=false;}
   if(id==='appreciations'||id==='baremes') rafraichirIframesEleves();
   if(id==='documents'){ docRender(); docCloudSync().then(r=>{ if(r&&r.ok&&r.recus) showToast('☁️ '+r.recus+' document'+(r.recus>1?'s':'')+' reçu'+(r.recus>1?'s':'')); docRender(); }); }
+  if(id==='qcm'){const f=document.getElementById('qcmFrame');if(f&&!f.getAttribute('src'))f.setAttribute('src','qcm.html?v='+Date.now());}
+  if(id==='appreciations'){try{const w=document.getElementById('apprFrame')?.contentWindow;if(w&&w.renderClasse)w.renderClasse();}catch(e){}}
   if(id==='baremes'){const f=document.getElementById('baremesFrame');if(f&&!f.getAttribute('src')){f.addEventListener('load',()=>setTimeout(scheduleCloudSync,1500),{once:true});f.setAttribute('src','baremes.html?v='+Date.now());}}
   majBottomNav(id);
   try{ const h='#'+id; if(location.hash!==h){ if(pageCourante) history.pushState(null,'',h); else history.replaceState(null,'',h); } }catch(e){}
@@ -5145,7 +5151,7 @@ document.addEventListener('click',e=>{
   <div class="plus-actions">
     <button type="button" class="pa-main" onclick="fermerPlus();openAddModal()">+ Ajouter une APSA</button>
     <button type="button" onclick="ouvrirFichesEleves()">👪 Fiches élèves (rendez-vous parents)</button>
-    <button type="button" onclick="location.href='qcm.html'">📝 QCM flash test à imprimer</button>
+    <button type="button" onclick="navMobile('qcm')">📝 QCM flash test (imprimer et corriger)</button>
     <button type="button" onclick="fermerPlus();toggleMobileSidebar()">👥 Élèves, créneaux et réglages</button>
     <button type="button" onclick="fermerPlus();telechargerPlanning()">📄 Télécharger le planning (PDF)</button>
     <button type="button" onclick="fermerPlus();exportAllData()">⬇️ Sauvegarde de secours</button>

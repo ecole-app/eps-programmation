@@ -942,7 +942,7 @@ function notesEleve(cl,nom,tr){
   });
   // Notes en plus : comportement (sur 10, −0,5 par mauvaise attitude, minimum 2) et flash tests (/20). Chacune compte comme une note.
   var ex=((xLire()[cl]||{})[nom]||{})[tr]||{};
-  res.flash=ex.flash||[];res.att=ex.att||0;res.compo=xSuivi(cl,tr)?Math.max(2,10-0.5*res.att):null;
+  res.qcmK=Object.keys(ex.qcm||{}).filter(function(k){return qcmNote(ex.qcm[k])!==null;});res.flash=(ex.flash||[]).concat(res.qcmK.map(function(k){return qcmNote(ex.qcm[k]);}));res.att=ex.att||0;res.compo=xSuivi(cl,tr)?Math.max(2,10-0.5*res.att):null;
   res.expo=ex.expo||[];
   if(res.notes.length){
     var C=xCoef(),S=0,W=0;
@@ -954,6 +954,8 @@ function notesEleve(cl,nom,tr){
   }
   return res;
 }
+// Note d'un QCM corrigé dans la page QCM (5 cases juste/faux) : null tant que toutes les cases ne sont pas remplies.
+function qcmNote(r){return !r||r.length<5||r.some(function(v){return v!==1&&v!==0;})?null:r.filter(function(v){return v===1;}).length;}
 // ── Notes en plus (comportement, flash tests) : notes-extra-<année> = {classe:{élève:{trimestre:{att,flash:[]}}}} ──
 function xCoef(){var d={compo:1,flash:0.5,expo:1},o={};try{o=JSON.parse(localStorage.getItem("notes-coef-extra")||"{}")||{};}catch(e){}
   ["compo","flash","expo"].forEach(function(k){var v=parseFloat(o[k]);d[k]=isNaN(v)||v<0?d[k]:v;});return d;}
@@ -967,7 +969,7 @@ function xBarre(i,r){
   var c=window.clCtx||{},C=xCoef(),f1=function(v){return String(v).replace('.',',');};
   var h='<div class="cl-x">Comportement <b>'+(r.compo==null?'—':f1(r.compo)+'/10')+'</b>'
     +'<button class="a" onclick="xAtt('+i+',1)">−0,5</button>'+(r.att?'<button class="a" onclick="xAtt('+i+',-1)">↺</button>':'')
-    +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="Retirer">'+f1(f)+'/5 ✕</span>';}).join('')
+    +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){var q=(r.qcmK||[])[j-(r.flash.length-(r.qcmK||[]).length)];return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="'+(q?'QCM corrigé ('+q+') · ':'')+'Retirer">'+(q?'QCM ':'')+f1(f)+'/5 ✕</span>';}).join('')
     +'<input type="number" min="0" max="5" step="0.5" id="cl-f'+i+'" placeholder="/5"><button class="a" onclick="xFlash('+i+')">＋</button>';
   if(c.cl&&c.cl!=="3e")h+='<span class="cl-xs">· Exposé</span>'+(r.expo||[]).map(function(f,j){return '<span class="cl-fl" onclick="xExpoSup('+i+','+j+')" title="Retirer">'+f1(f)+'/20 ✕</span>';}).join('')
     +'<input type="number" min="0" max="20" step="0.5" id="cl-e'+i+'" placeholder="/20"><button class="a" onclick="xExpo('+i+')">＋</button><button class="a" onclick="xGrille('+i+')">📝 Grille</button>';
@@ -1074,7 +1076,7 @@ if(/[?&]vue=fiches/.test(location.search))window.addEventListener("load",feInit)
 function xExpo(i){var v=parseFloat(String(document.getElementById("cl-e"+i).value).replace(",","."));if(isNaN(v)||v<0||v>20)return;xModif(i,function(e){e.expo=e.expo||[];e.expo.push(v);});}
 function xExpoSup(i,j){xModif(i,function(e){e.expo.splice(j,1);});}
 function xFlash(i){var v=parseFloat(String(document.getElementById("cl-f"+i).value).replace(",","."));if(isNaN(v)||v<0||v>5)return;xModif(i,function(e){e.flash.push(v);});}
-function xFlashSup(i,j){xModif(i,function(e){e.flash.splice(j,1);});}
+function xFlashSup(i,j){xModif(i,function(e){if(j<e.flash.length){e.flash.splice(j,1);return;}var K=Object.keys(e.qcm||{}).filter(function(k){return qcmNote(e.qcm[k])!==null;});var k=K[j-e.flash.length];if(k)delete e.qcm[k];});}
 // Les cases suivent la note, comme sur Luqmân Campus : la moyenne donne le ton,
 // les sports ne sont pas cités d'office : le prof les ajoute lui-même si besoin.
 function selDepuisNotes(r){

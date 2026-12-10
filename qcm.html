@@ -17,6 +17,29 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;c
 .opts .ck{flex-direction:row;align-items:center;gap:6px;font-size:.85rem;color:var(--txt)}
 .btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:.95rem;cursor:pointer}
 .info{font-size:.8rem;color:var(--muted);padding:8px 14px}
+.modes{display:flex;gap:6px}
+.modes button{border:1.5px solid var(--teal);background:#fff;color:var(--teal);border-radius:8px;padding:7px 12px;font-weight:600;font-size:.9rem;cursor:pointer}
+.modes button.on{background:var(--teal);color:#fff}
+body.m-corr #feuilles,body.m-corr #info,body.m-corr .p-only{display:none}
+body:not(.m-corr) #corr,body:not(.m-corr) .c-only{display:none}
+#corr{padding:12px 14px;max-width:640px;margin:0 auto}
+.cg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.cg button{background:#e1f5ee;color:#085041;border:0;border-radius:8px;padding:6px 0;font-size:.85rem;cursor:pointer}
+.cg button b{display:block;font-size:1.2rem}
+.cq{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.9rem;margin-bottom:10px}
+.cq p{margin:0 0 6px}
+.cl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.el{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef2f2}
+.el:last-child{border-bottom:0}
+.el .n{flex:1;font-size:.95rem}
+.el .cs{display:flex;gap:4px}
+.el .cs button{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-size:1rem;cursor:pointer;padding:0}
+.el .cs button.j{background:#e1f5ee;border-color:#1D9E75;color:#0F6E56}
+.el .cs button.f{background:#fcebeb;border-color:#E24B4A;color:#A32D2D}
+.el .sc{min-width:38px;text-align:right;font-weight:700}
+.el .sc.v{color:#aab}
+.chint{font-size:.78rem;color:var(--muted);margin:8px 0}
+@media print{#corr{display:none!important}}
 #feuilles{padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .page{background:#fff;width:210mm;height:297mm;padding:8mm;display:grid;gap:0;box-shadow:0 1px 6px rgba(0,0,0,.12);overflow:hidden}
 .page.g2{grid-template-rows:1fr 1fr}
@@ -46,16 +69,18 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;c
 </style>
 </head>
 <body>
-<div class="bar"><a href="index.html">← Retour</a><h1>📝 QCM flash test</h1><button class="btn" type="button" onclick="window.print()">🖨️ Imprimer</button></div>
+<div class="bar"><a href="index.html" id="retour">← Retour</a><h1>📝 QCM flash test</h1><div class="modes"><button type="button" id="mP" class="on" onclick="mode('p')">🖨️ Imprimer</button><button type="button" id="mC" onclick="mode('c')">✅ Corriger</button></div><button class="btn p-only" type="button" onclick="window.print()">Lancer l'impression</button></div>
 <div class="opts">
-  <label>Sport<select id="sport" onchange="rendre()"></select></label>
-  <label>Classe<select id="classe" onchange="rendre()"><option value="">Sans noms</option></select></label>
-  <label id="lbNb">Nombre de copies<input id="nb" type="number" min="1" max="60" value="30" oninput="rendre()"></label>
-  <label>Fiches par page<select id="par" onchange="rendre()"><option value="2">2 (A5)</option><option value="4" selected>4 (A6)</option></select></label>
-  <label class="ck"><input type="checkbox" id="cor" checked onchange="rendre()"> Corrigé à la fin</label>
+  <label>Sport<select id="sport" onchange="rendre();rendreCorr()"></select></label>
+  <label>Classe<select id="classe" onchange="rendre();rendreCorr()"><option value="">Sans noms</option></select></label>
+  <label class="c-only">Trimestre<select id="tr" onchange="rendreCorr()"><option>T1</option><option>T2</option><option>T3</option></select></label>
+  <label id="lbNb" class="p-only">Nombre de copies<input id="nb" type="number" min="1" max="60" value="30" oninput="rendre()"></label>
+  <label class="p-only">Fiches par page<select id="par" onchange="rendre()"><option value="2">2 (A5)</option><option value="4" selected>4 (A6)</option></select></label>
+  <label class="ck p-only"><input type="checkbox" id="cor" checked onchange="rendre()"> Corrigé à la fin</label>
 </div>
 <p class="info" id="info"></p>
 <div id="feuilles"></div>
+<div id="corr"></div>
 <script src="qcm-data.js"></script>
 <script>
 function annee(){try{var d=JSON.parse(localStorage.getItem("eps-v2")||"null");return d&&d.currentYear||null;}catch(e){return null;}}
@@ -92,6 +117,50 @@ function rendre(){
   var nbF=liste.length-(cor?1:0), nbP=Math.ceil(liste.length/par);
   document.getElementById("info").textContent=nbF+" copie"+(nbF>1?"s":"")+(cor?" + 1 corrigé":"")+" · "+nbP+" page"+(nbP>1?"s":"")+" A4 · les réponses sont mélangées, la bonne n'est pas toujours au même endroit.";
 }
+
+// ── Correction : chaque case = juste / faux ; quand les 5 sont remplies, la note /5 va dans le flash test de l'élève
+// (notes-extra-<année>[classe][élève][trimestre].qcm[sport] = [1,0,…], lue par la page Appréciations). ──
+function trimAuto(){var m=new Date().getMonth()+1;return m>=9?"T1":m<=3?"T2":"T3";}
+function xKey(){var y=annee();return y?"notes-extra-"+y:null;}
+function xLire(){try{return JSON.parse(localStorage.getItem(xKey())||"{}")||{};}catch(e){return {};}}
+function xEcrire(X){var k=xKey();if(!k)return;localStorage.setItem(k,JSON.stringify(X));try{if(window.parent&&window.parent!==window&&window.parent.scheduleCloudSync)window.parent.scheduleCloudSync();}catch(e){}}
+function repEleve(cl,nom,tr,sid){var e=((xLire()[cl]||{})[nom]||{})[tr]||{};return ((e.qcm||{})[sid]||[null,null,null,null,null]).slice();}
+function noteDe(r){return r.some(function(v){return v!==1&&v!==0;})?null:r.filter(function(v){return v===1;}).length;}
+function basculer(i,q){
+  var sid=document.getElementById("sport").value, cl=document.getElementById("classe").value, tr=document.getElementById("tr").value;
+  var nom=(eleves()[cl]||[])[i]; if(!nom) return;
+  var X=xLire(); X[cl]=X[cl]||{}; X[cl][nom]=X[cl][nom]||{}; var e=X[cl][nom][tr]=X[cl][nom][tr]||{att:0,flash:[]};
+  e.qcm=e.qcm||{}; var r=(e.qcm[sid]||[null,null,null,null,null]).slice();
+  r[q]= r[q]===1?0 : r[q]===0?null : 1;
+  if(r.every(function(v){return v===null;})) delete e.qcm[sid]; else e.qcm[sid]=r;
+  xEcrire(X); rendreCorr();
+}
+function toutJuste(i){
+  var sid=document.getElementById("sport").value, cl=document.getElementById("classe").value, tr=document.getElementById("tr").value;
+  var nom=(eleves()[cl]||[])[i]; if(!nom) return;
+  var X=xLire(); X[cl]=X[cl]||{}; X[cl][nom]=X[cl][nom]||{}; var e=X[cl][nom][tr]=X[cl][nom][tr]||{att:0,flash:[]};
+  e.qcm=e.qcm||{}; e.qcm[sid]=[1,1,1,1,1]; xEcrire(X); rendreCorr();
+}
+function voirQ(i){var b=document.getElementById("cq"); var q=qcmQuestions(document.getElementById("sport").value)[i]; if(!q) return;
+  b.innerHTML='<p><b>'+(i+1)+'. '+esc(q.t)+'</b></p>'+q.r.map(function(r,j){return '<div'+(j===q.ok?' style="color:#0F6E56;font-weight:700"':'')+'>'+"ABC"[j]+'. '+esc(r)+(j===q.ok?' ✔':'')+'</div>';}).join(""); b.hidden=false;}
+function rendreCorr(){
+  var z=document.getElementById("corr"); if(!z) return;
+  var sid=document.getElementById("sport").value, cl=document.getElementById("classe").value, tr=document.getElementById("tr").value;
+  var qs=qcmQuestions(sid);
+  var h='<div class="cg">'+qs.map(function(q,i){return '<button type="button" onclick="voirQ('+i+')">'+(i+1)+'<b>'+"ABC"[q.ok]+'</b></button>';}).join("")+'</div>';
+  h+='<div class="cq" id="cq" hidden></div>';
+  if(!cl){ z.innerHTML=h+'<p class="chint">Choisis une classe pour corriger les copies.</p>'; return; }
+  var L=eleves()[cl]||[], faits=0;
+  h+='<p class="chint">Touche une case : vert = juste, une 2e fois = faux, une 3e fois = vide. Dès que les 5 cases sont remplies, la note part dans le flash test ('+tr+').</p><div class="cl">';
+  L.forEach(function(nom,i){
+    var r=repEleve(cl,nom,tr,sid), n=noteDe(r); if(n!==null) faits++;
+    h+='<div class="el"><span class="n">'+esc(nom)+'</span><span class="cs">'+r.map(function(v,q){return '<button type="button" class="'+(v===1?'j':v===0?'f':'')+'" onclick="basculer('+i+','+q+')" aria-label="Question '+(q+1)+'">'+(v===1?'✔':v===0?'✘':(q+1))+'</button>';}).join("")+'</span>'
+      +'<span class="sc'+(n===null?' v':'')+'" '+(n===null?'ondblclick="toutJuste('+i+')" title="Double-clic : tout juste"':'')+'>'+(n===null?'–':n+'/5')+'</span></div>';
+  });
+  h+='</div><p class="chint">'+faits+' / '+L.length+' copies corrigées · '+esc(QCM[sid].nom)+' · '+esc(cl)+'</p>';
+  z.innerHTML=h;
+}
+function mode(m){document.body.classList.toggle("m-corr",m==="c");document.getElementById("mP").classList.toggle("on",m!=="c");document.getElementById("mC").classList.toggle("on",m==="c");try{localStorage.setItem("qcm-mode",m);}catch(e){} if(m==="c") rendreCorr();}
 (function init(){
   var sel=document.getElementById("sport");
   Object.keys(QCM).sort(function(a,b){return QCM[a].nom.localeCompare(QCM[b].nom,"fr");}).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=QCM[k].nom;sel.appendChild(o);});
@@ -101,7 +170,10 @@ function rendre(){
   var cs=document.getElementById("classe"), E=eleves();
   Object.keys(E).filter(function(c){return (E[c]||[]).length;}).sort().forEach(function(c){var o=document.createElement("option");o.value=c;o.textContent=c+" ("+E[c].length+" élèves)";cs.appendChild(o);});
   if(p.get("classe")&&E[p.get("classe")]) cs.value=p.get("classe");
-  rendre();
+  document.getElementById("tr").value=p.get("tr")||trimAuto();
+  if(window.parent!==window) document.getElementById("retour").style.display="none";
+  rendre(); rendreCorr();
+  if(p.get("mode")==="c"||(!p.get("mode")&&localStorage.getItem("qcm-mode")==="c")) mode("c");
 })();
 </script>
 </body>
