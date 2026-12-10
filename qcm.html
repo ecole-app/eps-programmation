@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM flash test · EPS Collège</title>
+<style>
+:root{--teal:#0e7c7b;--teal-l:#e3f3f2;--txt:#1d2b2b;--muted:#5f6b6b;--line:#cfd8d8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:#f4f7f7}
+.bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar a{color:var(--teal);text-decoration:none;font-weight:600;margin-right:6px}
+.bar h1{font-size:1.05rem;margin:0 auto 0 0}
+.opts{display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.opts label{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);gap:4px}
+.opts select,.opts input{font-size:.95rem;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:120px}
+.opts .ck{flex-direction:row;align-items:center;gap:6px;font-size:.85rem;color:var(--txt)}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:.95rem;cursor:pointer}
+.info{font-size:.8rem;color:var(--muted);padding:8px 14px}
+#feuilles{padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.page{background:#fff;width:210mm;height:297mm;padding:8mm;display:grid;gap:0;box-shadow:0 1px 6px rgba(0,0,0,.12);overflow:hidden}
+.page.g2{grid-template-rows:1fr 1fr}
+.page.g4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.fiche{border:1px dashed #9aa;padding:5mm 7mm;overflow:hidden;font-size:10pt;line-height:1.28;min-height:0}
+.g4 .fiche{padding:4mm 5mm;font-size:9pt;line-height:1.25}
+.fh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--teal);padding-bottom:2mm;margin-bottom:2mm}
+.fh b{font-size:1.15em;color:var(--teal)}
+.fid{display:flex;gap:6mm;margin-bottom:2.5mm;color:#333}
+.fid span:first-child{flex:1}
+.q{margin:0 0 2.2mm;break-inside:avoid}
+.g4 .q{margin-bottom:1.4mm}
+.q p{margin:0 0 .6mm;font-weight:600}
+.q div{padding-left:4mm}
+.cor .q div.ok{font-weight:700;color:var(--teal)}
+.cor .fh b::after{content:" · corrigé"}
+.consigne{font-size:.85em;color:#555;margin:0 0 2mm}
+@media (max-width:820px){.page{transform:scale(.45);transform-origin:top center;margin-bottom:calc(-297mm * .55)}}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  .bar,.opts,.info{display:none}
+  #feuilles{padding:0;gap:0;display:block}
+  .page{box-shadow:none;transform:none!important;margin:0!important;break-after:page}
+  .page:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="bar"><a href="index.html">← Retour</a><h1>📝 QCM flash test</h1><button class="btn" type="button" onclick="window.print()">🖨️ Imprimer</button></div>
+<div class="opts">
+  <label>Sport<select id="sport" onchange="rendre()"></select></label>
+  <label>Classe<select id="classe" onchange="rendre()"><option value="">Sans noms</option></select></label>
+  <label id="lbNb">Nombre de copies<input id="nb" type="number" min="1" max="60" value="30" oninput="rendre()"></label>
+  <label>Fiches par page<select id="par" onchange="rendre()"><option value="2">2 (A5)</option><option value="4" selected>4 (A6)</option></select></label>
+  <label class="ck"><input type="checkbox" id="cor" checked onchange="rendre()"> Corrigé à la fin</label>
+</div>
+<p class="info" id="info"></p>
+<div id="feuilles"></div>
+<script src="qcm-data.js"></script>
+<script>
+function annee(){try{var d=JSON.parse(localStorage.getItem("eps-v2")||"null");return d&&d.currentYear||null;}catch(e){return null;}}
+function eleves(){try{var y=annee();return y?JSON.parse(localStorage.getItem("eleves-"+y)||"{}"):{};}catch(e){return {};}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function fiche(sid,nom,classe,cor){
+  var s=QCM[sid], qs=qcmQuestions(sid);
+  var h='<div class="fiche'+(cor?' cor':'')+'"><div class="fh"><b>Flash test · '+esc(s.nom)+'</b><span>…… / 5</span></div>';
+  h+='<div class="fid"><span>Nom : '+(nom?'<b>'+esc(nom)+'</b>':'……………………')+'</span><span>Classe : '+(classe?esc(classe):'……')+'</span></div>';
+  h+='<p class="consigne">Coche la bonne réponse (une seule par question).</p>';
+  qs.forEach(function(q,i){
+    h+='<div class="q"><p>'+(i+1)+'. '+esc(q.t)+'</p>';
+    q.r.forEach(function(r,j){ h+='<div'+(cor&&j===q.ok?' class="ok"':'')+'>'+(cor&&j===q.ok?'☑':'☐')+' '+"ABC"[j]+'. '+esc(r)+'</div>'; });
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function rendre(){
+  var sid=document.getElementById("sport").value, cl=document.getElementById("classe").value;
+  var par=+document.getElementById("par").value, cor=document.getElementById("cor").checked;
+  try{localStorage.setItem("qcm-sport",sid);localStorage.setItem("qcm-par",String(par));}catch(e){}
+  var noms=cl?(eleves()[cl]||[]).slice():[];
+  document.getElementById("lbNb").style.display=cl?"none":"";
+  var liste=[];
+  if(cl) noms.forEach(function(n){liste.push(fiche(sid,n,cl,false));});
+  else { var nb=Math.max(1,Math.min(60,+document.getElementById("nb").value||1)); for(var i=0;i<nb;i++) liste.push(fiche(sid,"","",false)); }
+  if(cor) liste.push(fiche(sid,"",cl,true));
+  var html="";
+  for(var i=0;i<liste.length;i+=par){
+    var pg=liste.slice(i,i+par); while(pg.length<par) pg.push('<div></div>');
+    html+='<div class="page g'+par+'">'+pg.join("")+'</div>';
+  }
+  document.getElementById("feuilles").innerHTML=html;
+  var nbF=liste.length-(cor?1:0), nbP=Math.ceil(liste.length/par);
+  document.getElementById("info").textContent=nbF+" copie"+(nbF>1?"s":"")+(cor?" + 1 corrigé":"")+" · "+nbP+" page"+(nbP>1?"s":"")+" A4 · les réponses sont mélangées, la bonne n'est pas toujours au même endroit.";
+}
+(function init(){
+  var sel=document.getElementById("sport");
+  Object.keys(QCM).sort(function(a,b){return QCM[a].nom.localeCompare(QCM[b].nom,"fr");}).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=QCM[k].nom;sel.appendChild(o);});
+  var p=new URLSearchParams(location.search), sv=p.get("sport")||localStorage.getItem("qcm-sport");
+  if(sv&&QCM[sv]) sel.value=sv;
+  var pv=localStorage.getItem("qcm-par"); if(pv) document.getElementById("par").value=pv;
+  var cs=document.getElementById("classe"), E=eleves();
+  Object.keys(E).filter(function(c){return (E[c]||[]).length;}).sort().forEach(function(c){var o=document.createElement("option");o.value=c;o.textContent=c+" ("+E[c].length+" élèves)";cs.appendChild(o);});
+  if(p.get("classe")&&E[p.get("classe")]) cs.value=p.get("classe");
+  rendre();
+})();
+</script>
+</body>
+</html>
