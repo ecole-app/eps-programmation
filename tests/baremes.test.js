@@ -317,21 +317,23 @@ describe("Course longue : VMA reprise des notes du barème", () => {
 
 describe("Combiné : saut à 10 m, lancer ballon / vortex, grille filles", () => {
   const stockage = () => ({ "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6e": ["Aya", "Bilal"] }, ["genres-" + ANNEE]: { "6e": { Aya: "F", Bilal: "M" } } });
-  it("saut : 10 m ou plus donne 5/5 dans toutes les classes", async () => {
+  it("saut : 8,5 m en 6e, 10 m en 5e/4e", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });
     const r = await p.evaluate(() => ["6e", "5e", "4e", "3e"].map((cl) => baremeNiveau(SPORTS.find((x) => x.id === "combine"), cl).criteres.find((c) => c.id === "saut").table[0][0]));
-    assert.deepEqual(r, ["≥ 10 m", "≥ 10 m", "≥ 10 m", "≥ 10 m"]);
+    const b = await p.evaluate(() => baremeNiveau(SPORTS.find((x) => x.id === "combine"), "5e").criteres.find((c) => c.id === "lancer").variantes.ballon.G[0][0]);
+    assert.equal(b, "≥ 20 m");
+    assert.deepEqual(r, ["≥ 8,5 m", "≥ 10 m", "≥ 10 m", "≥ 10 m"]);
   });
-  it("lancer au ballon : 20 m = 5 pts pour un garçon, 16 m = 5 pts pour une fille", async () => {
+  it("lancer au ballon en 6e : 16 m = 5 pts garçon, 13 m = 5 pts fille", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });
     const note = async (nom, val, mat) => p.evaluate(([n, v, m]) => {
       document.getElementById("combine-c3-prenom").value = n; setMateriel("combine", "c3", m);
       const t = critAuto("combine", "c3", "lancer"); return BaremeAuto.points(t, v, false).pts;
     }, [nom, val, mat]);
-    assert.equal(await note("Bilal", 20, "ballon"), 5);
-    assert.equal(await note("Bilal", 16, "ballon"), 4);
-    assert.equal(await note("Aya", 16, "ballon"), 5);
-    assert.equal(await note("Aya", 13, "ballon"), 4);
+    assert.equal(await note("Bilal", 16, "ballon"), 5);
+    assert.equal(await note("Bilal", 13, "ballon"), 4);
+    assert.equal(await note("Aya", 13, "ballon"), 5);
+    assert.equal(await note("Aya", 10.5, "ballon"), 4);
   });
   it("lancer au vortex : grille garçons 30 m = 5 pts, filles 24 m = 5 pts en 6e", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });
@@ -346,6 +348,6 @@ describe("Combiné : saut à 10 m, lancer ballon / vortex, grille filles", () =>
   it("le tableau affiché suit le matériel et le genre", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });
     await p.evaluate(() => { document.getElementById("combine-c3-prenom").value = "Aya"; setMateriel("combine", "c3", "ballon"); });
-    assert.match(await p.locator("#combine-c3-grille-lancer").innerText(), /Grille filles · Ballon : ≥ 16 m = 5/);
+    assert.match(await p.locator("#combine-c3-grille-lancer").innerText(), /Grille filles · Ballon : ≥ 13 m = 5/);
   });
 });

@@ -616,10 +616,10 @@ const SPORTS = [
           table:[['< 5 s','5'],['5–5,4 s','4'],['5,4–5,8 s','3'],['5,8–6,3 s','2'],['> 6,3 s','1']] },
         { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'Départ pieds joints, 5 bonds alternés, 2 essais, meilleure distance',
           sous:null,
-          table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
-        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon (20 m max) ou vortex. Grille filles à -20 %.",
-          sous:null, vortexG:[30,24,18,12],
-          table:[['≥ 20 m','5'],['16–20 m','4'],['12–16 m','3'],['8–12 m','2'],['< 8 m','1']] },
+          table:[['≥ 8,5 m','5'],['7,5–8,5 m','4'],['6,5–7,5 m','3'],['5,5–6,5 m','2'],['< 5,5 m','1']] },
+        { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon (16 m max) ou vortex. Grille filles à -20 %.",
+          sous:null, vortexG:[30,24,18,12], ballonG:[16,13,10,7],
+          table:[['≥ 16 m','5'],['13–16 m','4'],['10–13 m','3'],['7–10 m','2'],['< 7 m','1']] },
         { id:'role', label:'⏱ Juge / chronométreur', max:3, hint:'Chronomètre ou mesure ses camarades et note les résultats',
           sous:null,
           table:[['Mesures justes, notées sans aide','3'],['Mesures justes avec un peu d’aide','2'],['Mesures approximatives','1'],['Absent','0']] },
@@ -1030,15 +1030,15 @@ function tableSeuils(t){
   return [['≥ '+f(t[0])+' m','5'],[f(t[1])+'–'+f(t[0])+' m','4'],[f(t[2])+'–'+f(t[1])+' m','3'],[f(t[3])+'–'+f(t[2])+' m','2'],['< '+f(t[3])+' m','1']];
 }
 function seuilsFilles(t){ return t.map(x=>Math.round(x*0.8*2)/2); }
-function construireVariantes(vortexG){
-  const ballonG=[20,16,12,8];
+function construireVariantes(vortexG, ballonG){
+  ballonG=ballonG||[20,16,12,8];
   return {
     ballon: { label:'Ballon', G:tableSeuils(ballonG), F:tableSeuils(seuilsFilles(ballonG)) },
     vortex: { label:'Vortex', G:tableSeuils(vortexG), F:tableSeuils(seuilsFilles(vortexG)) }
   };
 }
 function appliquerVariantes(c){
-  if(c && c.vortexG){ c.variantes=construireVariantes(c.vortexG); c.table=c.variantes.ballon.G; }
+  if(c && c.vortexG){ c.variantes=construireVariantes(c.vortexG, c.ballonG); c.table=c.variantes.ballon.G; }
   return c;
 }
 SPORTS.filter(x=>x.id==='combine').forEach(x=>{ ['c3','c4'].forEach(k=>{ if(x[k]) x[k].criteres.forEach(appliquerVariantes); }); });
