@@ -335,15 +335,15 @@ describe("Combiné : saut à 10 m, lancer ballon / vortex, grille filles", () =>
     assert.equal(await note("Aya", 13, "ballon"), 5);
     assert.equal(await note("Aya", 10.5, "ballon"), 4);
   });
-  it("lancer au vortex : grille garçons 30 m = 5 pts, filles 24 m = 5 pts en 6e", async () => {
+  it("lancer au vortex : grille garçons 25 m = 5 pts, filles 20 m = 5 pts en 6e", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });
     const note = async (nom, val) => p.evaluate(([n, v]) => {
       document.getElementById("combine-c3-prenom").value = n; setMateriel("combine", "c3", "vortex");
       return BaremeAuto.points(critAuto("combine", "c3", "lancer"), v, false).pts;
     }, [nom, val]);
-    assert.equal(await note("Bilal", 30), 5);
-    assert.equal(await note("Bilal", 24), 4);
-    assert.equal(await note("Aya", 24), 5);
+    assert.equal(await note("Bilal", 25), 5);
+    assert.equal(await note("Bilal", 20), 4);
+    assert.equal(await note("Aya", 20), 5);
   });
   it("le tableau affiché suit le matériel et le genre", async () => {
     const p = await env.page("baremes.html", { stockage: stockage() });

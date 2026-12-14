@@ -618,7 +618,7 @@ const SPORTS = [
           sous:null,
           table:[['≥ 8,5 m','5'],['7,5–8,5 m','4'],['6,5–7,5 m','3'],['5,5–6,5 m','2'],['< 5,5 m','1']] },
         { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 3 pas maximum, 2 essais, meilleure distance. Matériel au choix : ballon (16 m max) ou vortex. Grille filles à -20 %.",
-          sous:null, vortexG:[30,24,18,12], ballonG:[16,13,10,7],
+          sous:null, vortexG:[25,20,15,10], ballonG:[16,13,10,7],
           table:[['≥ 16 m','5'],['13–16 m','4'],['10–13 m','3'],['7–10 m','2'],['< 7 m','1']] },
         { id:'role', label:'⏱ Juge / chronométreur', max:3, hint:'Chronomètre ou mesure ses camarades et note les résultats',
           sous:null,
@@ -1009,7 +1009,7 @@ const NIVEAUX = {
       epreuve: "Combiné : 40 m + 5 bonds pieds joints + lancer (ballon ou vortex). Total de points annoncé avant l'épreuve.",
       crit: {
         course: { table: [['< 6,4 s','5'],['6,4–6,9 s','4'],['6,9–7,4 s','3'],['7,4–8 s','2'],['> 8 s','1']] },
-        lancer: { vortexG: [33,27,21,15] }
+        lancer: { vortexG: [28,23,18,13] }
       }
     },
     '4e': {},
