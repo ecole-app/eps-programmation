@@ -639,7 +639,7 @@ const SPORTS = [
           sous:null,
           table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
         { id:'lancer', label:'🌀 Lancer (ballon ou vortex)', max:5, hint:"Élan de 5 pas maximum, 2 essais. Matériel au choix : ballon (20 m max) ou vortex. Grille filles à -20 %.",
-          sous:null, vortexG:[36,30,24,18],
+          sous:null, vortexG:[30,25,20,15],
           table:[['≥ 20 m','5'],['16–20 m','4'],['12–16 m','3'],['8–12 m','2'],['< 8 m','1']] },
         { id:'projet', label:'🎯 Projet', max:3, hint:'Total des 3 épreuves (sur 15) annoncé avant le combiné',
           sous:null,
