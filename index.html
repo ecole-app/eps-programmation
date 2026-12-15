@@ -1030,6 +1030,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
   header{padding-top:calc(6px + env(safe-area-inset-top,0px))}
 }
 
+.plus-titre{font-size:.72rem;font-weight:700;color:var(--muted,#64748b);margin:12px 2px 6px}
+.plus-liste{display:flex;flex-direction:column;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:#fff;overflow:hidden}
+.plus-liste button{display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:56px;border:0;border-top:1px solid var(--border,#e2e8f0);background:#fff;text-align:left;font-family:inherit;font-size:.95rem;cursor:pointer}
+.plus-liste button:first-child{border-top:0}
+.plus-liste span{font-size:1.3rem}.plus-liste b{flex:1;font-weight:600}.plus-liste small{display:block;font-weight:400;font-size:.76rem;color:var(--muted,#64748b)}.plus-liste i{font-style:normal;font-size:1.3rem;color:var(--muted,#64748b)}
+.plus-outils{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plus-outils button{min-height:46px;border-radius:12px;border:1.5px solid var(--border,#e2e8f0);background:#fff;font-family:inherit;font-size:.86rem;font-weight:600;padding:6px 8px;cursor:pointer}
+.plus-outils button[hidden]{display:none}
 .plus-zoom{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:#fff;font-size:.9rem}
 .plus-zoom span{flex:1;font-weight:600}
 .plus-zoom button{min-width:48px;min-height:44px;border-radius:10px;border:1.5px solid #0e7c7b;background:#f0fdfa;color:#0b5f5e;font-weight:700;font-size:1rem}
@@ -1178,6 +1186,11 @@ a.da-card{text-decoration:none;color:inherit;margin-top:8px}
       <div class="stat-card"><div class="stat-v" id="stFamilles">—</div><div class="stat-l">Familles</div></div>
       <div class="stat-card"><div class="stat-v">4</div><div class="stat-l">Classes</div></div>
     </div>
+  </div>
+
+  <div>
+    <div class="s-title">Sauvegarde</div>
+    <button onclick="exportAllData()" style="width:100%;background:var(--teal-g);border:1.5px solid var(--teal);color:var(--teal);border-radius:10px;padding:10px;font-weight:700;font-family:inherit;cursor:pointer">💾 Exporter une sauvegarde</button>
   </div>
 
 </aside>
@@ -5141,6 +5154,7 @@ document.addEventListener('click',e=>{
 <div class="plus-back" id="plusBack" onclick="fermerPlus()"></div>
 <div class="plus-sheet" id="plusSheet" role="dialog" aria-label="Plus de pages et d'actions">
   <div class="plus-grip"></div>
+  <div class="plus-titre">Pages</div>
   <div class="plus-grid">
     <button type="button" onclick="navMobile('planning')"><span>📅</span>Planning</button>
     <button type="button" onclick="navMobile('programmations')"><span>📚</span>Fiches APSA</button>
@@ -5149,15 +5163,18 @@ document.addEventListener('click',e=>{
     <button type="button" onclick="navMobile('comparaison')"><span>🔀</span>Comparaison</button>
     <button type="button" onclick="navMobile('documents')"><span>📁</span>Documents</button>
   </div>
-  <div class="plus-actions">
-    <button type="button" class="pa-main" onclick="fermerPlus();openAddModal()">+ Ajouter une APSA</button>
-    <button type="button" onclick="ouvrirFichesEleves()">👪 Fiches élèves (rendez-vous parents)</button>
-    <button type="button" onclick="navMobile('qcm')">📝 QCM flash test (imprimer et corriger)</button>
-    <button type="button" onclick="fermerPlus();toggleMobileSidebar()">👥 Élèves, créneaux et réglages</button>
-    <button type="button" onclick="fermerPlus();telechargerPlanning()">📄 Télécharger le planning (PDF)</button>
-    <button type="button" onclick="fermerPlus();exportAllData()">⬇️ Sauvegarde de secours</button>
-    <div class="plus-zoom"><span>🔎 Taille d'affichage</span><button type="button" onclick="zoomApp(-0.1)" aria-label="Plus petit">A−</button><button type="button" onclick="zoomApp(0.1)" aria-label="Plus grand">A+</button><button type="button" onclick="zoomApp(0)">Auto</button></div>
-    <button type="button" id="plusInstall" onclick="installPWA()" hidden>📲 Installer l'appli sur ce téléphone</button>
+  <div class="plus-titre">Évaluations</div>
+  <div class="plus-liste">
+    <button type="button" onclick="navMobile('qcm')"><span>📝</span><b>QCM flash test<small>Imprimer et corriger</small></b><i>›</i></button>
+    <button type="button" onclick="navMobile('appreciations')"><span>🎤</span><b>Exposés<small>Grille, chrono, notes</small></b><i>›</i></button>
+    <button type="button" onclick="ouvrirFichesEleves()"><span>👪</span><b>Fiches élèves<small>Rendez-vous parents</small></b><i>›</i></button>
+  </div>
+  <div class="plus-titre">Outils</div>
+  <div class="plus-outils">
+    <button type="button" onclick="fermerPlus();openAddModal()">+ Ajouter une APSA</button>
+    <button type="button" onclick="fermerPlus();toggleMobileSidebar()">⚙️ Paramètres</button>
+    <button type="button" onclick="fermerPlus();telechargerPlanning()">Planning en PDF</button>
+    <button type="button" id="plusInstall" onclick="installPWA()" hidden>Installer l'appli</button>
   </div>
   <p class="plus-ios" id="plusIos" hidden>Pour installer l'appli sur iPhone : bouton Partager <b>⎋</b> puis « Sur l'écran d'accueil ».</p>
 </div>

@@ -61,7 +61,7 @@ describe("QCM : correction dans l'appli", () => {
   });
   it("la page QCM est dans le menu +", async () => {
     const p = await env.page("index.html", { stockage: STOCK, mobile: true });
-    assert.ok(await p.evaluate(() => !!document.querySelector(".plus-actions button[onclick*=\"navMobile('qcm')\"]")));
+    assert.ok(await p.evaluate(() => !!document.querySelector(".plus-liste button[onclick*=\"navMobile('qcm')\"]")));
     assert.ok(await p.evaluate(() => !!document.getElementById("qcmFrame")));
   });
 });
