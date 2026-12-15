@@ -65,3 +65,39 @@ describe("QCM : correction dans l'appli", () => {
     assert.ok(await p.evaluate(() => !!document.getElementById("qcmFrame")));
   });
 });
+
+describe("QCM : niveaux 6e / 5e-4e / 3e", () => {
+  const ST = { "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6eB": ["Lina"], "3eA": ["Yanis"], "4eA": ["Sami"] } };
+  it("le niveau suit la classe", async () => {
+    const p = await env.page("qcm.html?sport=badminton&classe=6eB", { stockage: ST });
+    assert.match(await p.locator(".fiche").first().innerText(), /Badminton · 6e[\s\S]*Avec quoi frappe-t-on le volant/);
+    await p.selectOption("#classe", "3eA");
+    assert.match(await p.locator(".fiche").first().innerText(), /Badminton · 3e[\s\S]*amorti/);
+    await p.selectOption("#classe", "4eA");
+    assert.match(await p.locator(".fiche").first().innerText(), /Badminton · 5e-4e[\s\S]*Comment doit-on servir/);
+  });
+  it("chaque sport a 5 questions dans les 3 niveaux, bonne réponse répartie sur A, B, C", async () => {
+    const p = await env.page("qcm.html", { stockage: ST });
+    const r = await p.evaluate(() => Object.keys(QCM).every((k) => ["6", "45", "3"].every((n) => {
+      const L = qcmQuestions(k, n); const c = [0, 0, 0]; L.forEach((q) => c[q.ok]++);
+      return L.length === 5 && Math.max(...c) <= 2;
+    })));
+    assert.ok(r);
+  });
+  it("on peut forcer le niveau à la main", async () => {
+    const p = await env.page("qcm.html?sport=rugby&classe=6eB", { stockage: ST });
+    await p.selectOption("#niv", "3");
+    assert.match(await p.locator(".fiche").first().innerText(), /Rugby · 3e/);
+  });
+});
+
+describe("QCM : sports selon le niveau", () => {
+  const ST = { "eps-v2": { currentYear: ANNEE, plannings: {}, periodesData: {} }, ["eleves-" + ANNEE]: { "6eB": ["Lina"], "3eA": ["Yanis"], "5eA": ["Sami"] } };
+  it("renfo seulement en 3e, pas de volley en 6e", async () => {
+    const p = await env.page("qcm.html?classe=6eB", { stockage: ST });
+    const opts = () => p.evaluate(() => [...document.querySelectorAll("#sport option")].map((o) => o.value));
+    let o = await opts(); assert.ok(!o.includes("renfo") && !o.includes("volley"));
+    await p.selectOption("#classe", "5eA"); o = await opts(); assert.ok(!o.includes("renfo") && o.includes("volley"));
+    await p.selectOption("#classe", "3eA"); o = await opts(); assert.ok(o.includes("renfo") && o.includes("volley"));
+  });
+});
