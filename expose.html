@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exposés · EPS Collège</title>
+<style>
+:root{--teal:#0e7c7b;--teal-l:#e3f3f2;--txt:#1d2b2b;--muted:#5f6b6b;--line:#cfd8d8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:#f4f7f7}
+.bar{background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar a{color:var(--teal);text-decoration:none;font-weight:600}
+.bar h1{font-size:1.05rem;margin:0 auto 0 0}
+.bar select{font-size:.95rem;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+main{max-width:640px;margin:0 auto;padding:12px 14px}
+.btn{background:#fff;color:var(--teal);border:1.5px solid var(--teal);border-radius:8px;padding:8px 12px;font-weight:600;font-size:.9rem;cursor:pointer}
+.btn.on{background:var(--teal);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;max-height:170px;overflow:auto;padding:2px}
+.chips label{background:#e1f5ee;color:#085041;border-radius:14px;padding:3px 9px;font-size:.8rem;cursor:pointer;white-space:nowrap}
+.chips label.off{opacity:.45;text-decoration:line-through}
+.chips input{width:auto;margin-right:4px}
+.cl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-top:12px}
+.el{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #eef2f2;font-size:.95rem}
+.el:last-child{border-bottom:0}
+.el .n{flex:1}
+.el b{color:#0f6e56;text-align:right}
+.el button{border:1.5px solid var(--line);background:#fff;border-radius:8px;min-width:36px;height:34px;cursor:pointer}
+.el input{width:170px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:.9rem}
+.mots{font-size:.75rem;color:var(--muted);flex-basis:100%;margin-top:-4px}
+.info{font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="bar"><a href="qcm.html">← 📝 QCM</a><h1>🎤 Sports des exposés</h1>
+  <select id="classe" onchange="draw()"><option>6e</option><option selected>5e</option><option>4e</option></select>
+  <select id="trim" onchange="draw()"><option>T1</option><option>T2</option><option>T3</option></select></div>
+<main>
+  <div><button class="btn on" id="m-a" onclick="mode='a';draw()">🎲 Aléatoire</button> <button class="btn" id="m-c" onclick="mode='c';draw()">✍️ Je choisis</button></div>
+  <div id="rand"></div>
+  <div class="cl" id="liste"></div>
+  <h2 style="font-size:1rem;margin:18px 0 4px">Qui a fait quoi</h2><div class="cl" id="bilan"></div>
+</main>
+<script src="expose-data.js"></script>
+<script>
+var mode="a",ALL=Object.keys(EXPOSE_MOTS||{});
+function epsData(){try{return JSON.parse(localStorage.getItem("eps-v2")||"null")||{};}catch(e){return {};}}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function trimAuto(){var m=new Date().getMonth()+1;return m>=9?"T1":m<=3?"T2":"T3";}
+function elevesDe(cl){try{var y=epsData().currentYear;return (JSON.parse(localStorage.getItem("eleves-"+y)||"{}")[cl])||[];}catch(e){return [];}}
+function xKey(){var y=epsData().currentYear;return y?"notes-extra-"+y:null;}
+function xLire(){try{return JSON.parse(localStorage.getItem(xKey())||"{}")||{};}catch(e){return {};}}
+function xEcrire(X){var k=xKey();if(!k)return;localStorage.setItem(k,JSON.stringify(X));try{if(window.parent&&window.parent!==window&&window.parent.scheduleCloudSync)window.parent.scheduleCloudSync();}catch(e){}}
+function ctx(){return {cl:document.getElementById("classe").value,tr:document.getElementById("trim").value,L:elevesDe(document.getElementById("classe").value)};}
+function spDe(cl,nom,tr){var e=((xLire()[cl]||{})[nom]||{})[tr];return e&&e.sport||"";}
+function spSet(cl,tr,nom,v){var X=xLire();X[cl]=X[cl]||{};X[cl][nom]=X[cl][nom]||{};var e=X[cl][nom][tr]=X[cl][nom][tr]||{att:0,flash:[]};if(v)e.sport=v;else delete e.sport;xEcrire(X);}
+function exclus(){try{return JSON.parse(localStorage.getItem("expose-exclus")||"[]")||[];}catch(e){return [];}}
+function pris(c,sauf){return c.L.filter(function(n){return n!==sauf;}).map(function(n){return spDe(c.cl,n,c.tr);}).filter(Boolean);}
+function tirer(nom){var c=ctx(),ex=exclus(),p=pris(c,nom);
+  var pool=ALL.filter(function(k){return ex.indexOf(k)<0&&p.indexOf(k)<0;});
+  if(!pool.length){alert("Plus assez de sports cochés pour éviter les doublons.");return false;}
+  spSet(c.cl,c.tr,nom,pool[Math.floor(Math.random()*pool.length)]);return true;}
+function draw(){var c=ctx(),ex=exclus(),h="";
+  document.getElementById("m-a").className="btn"+(mode==="a"?" on":"");document.getElementById("m-c").className="btn"+(mode==="c"?" on":"");
+  if(mode==="a"){
+    h='<div class="info" style="margin-top:8px">Sports dans le tirage : <b>'+(ALL.length-ex.length)+'</b>/'+ALL.length+' — décoche ceux que tu ne veux pas</div><div class="chips">'
+     +ALL.map(function(k,j){var on=ex.indexOf(k)<0;return '<label class="'+(on?'':'off')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="coche('+j+')">'+esc(k)+'</label>';}).join('')+'</div>'
+     +'<button class="btn on" onclick="tousTirer()">🎲 Tirer les restants</button> <button class="btn" onclick="tousRetirer()">Tout retirer</button>';
+  } else h='<datalist id="dl">'+ALL.map(function(k){return '<option value="'+esc(k)+'">';}).join('')+'</datalist>';
+  document.getElementById("rand").innerHTML=h;
+  document.getElementById("liste").innerHTML=c.L.length?c.L.map(function(n,i){var v=spDe(c.cl,n,c.tr),m=(EXPOSE_MOTS||{})[v];
+    return '<div class="el" style="flex-wrap:wrap"><span class="n">'+esc(n)+'</span>'
+     +(mode==="a"?'<b>'+esc(v||'—')+'</b><button onclick="un('+i+')">🎲</button>'+(v?'<button onclick="vide('+i+')">✕</button>':'')
+     :'<input list="dl" value="'+esc(v)+'" placeholder="Sport…" onchange="choix('+i+',this.value)">')
+     +(m?'<span class="mots">'+m.map(esc).join(' · ')+'</span>':'')+'</div>';}).join(''):'<p class="info">Aucun élève dans cette classe (ajoute-les dans Paramètres).</p>';bilan();}
+function bilan(){var X=xLire(),rows=[];
+  Object.keys(X).forEach(function(cl){Object.keys(X[cl]||{}).forEach(function(n){Object.keys(X[cl][n]||{}).forEach(function(tr){var s=(X[cl][n][tr]||{}).sport;if(s)rows.push({s:s,n:n,cl:cl,tr:tr});});});});
+  var by={};rows.forEach(function(r){(by[r.s]=by[r.s]||[]).push(r);});
+  var ks=Object.keys(by).sort();
+  document.getElementById("bilan").innerHTML=ks.length?ks.map(function(k){return '<div class="el"><b style="flex:0 0 150px;text-align:left">'+esc(k)+'</b><span class="n" style="font-size:.85rem">'+by[k].map(function(r){return esc(r.n)+' ('+r.cl+' '+r.tr+')';}).join(', ')+'</span></div>';}).join(''):'<p class="info">Aucun sport attribué pour l\'instant.</p>';}
+function coche(j){var k=ALL[j],ex=exclus(),p=ex.indexOf(k);if(p<0)ex.push(k);else ex.splice(p,1);localStorage.setItem("expose-exclus",JSON.stringify(ex));draw();}
+function tousTirer(){var c=ctx();c.L.forEach(function(n){if(!spDe(c.cl,n,c.tr))tirer(n);});draw();}
+function tousRetirer(){var c=ctx();if(!confirm("Retirer tous les sports de la classe ?"))return;c.L.forEach(function(n){spSet(c.cl,c.tr,n,"");});draw();}
+function un(i){tirer(ctx().L[i]);draw();}
+function vide(i){var c=ctx();spSet(c.cl,c.tr,c.L[i],"");draw();}
+function choix(i,v){var c=ctx();v=String(v).trim();if(v&&pris(c,c.L[i]).indexOf(v)>=0&&!confirm("Ce sport est déjà pris dans la classe. Garder quand même ?")){draw();return;}spSet(c.cl,c.tr,c.L[i],v);draw();}
+document.getElementById("trim").value=trimAuto();draw();
+</script>
+</body>
+</html>

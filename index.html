@@ -57,7 +57,7 @@ header{background:var(--teal-d);color:#fff;padding:0 1.25rem;display:flex;align-
 .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;display:flex;align-items:center;gap:8px}
 .logo-badge{background:var(--amber);color:var(--teal-d);font-size:0.58rem;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:1px;text-transform:uppercase}
 .nav-tabs{display:flex;gap:2px;background:rgba(255,255,255,0.08);border-radius:8px;padding:3px}
-.nav-tab{font-size:0.76rem;font-weight:600;font-family:'Syne',sans-serif;padding:5px 11px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,0.55);transition:all 0.15s;white-space:nowrap}
+.nav-tab{font-size:0.76rem;font-weight:600;font-family:'Syne',sans-serif;padding:5px 9px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,0.55);transition:all 0.15s;white-space:nowrap}
 .nav-tab.active{background:#fff;color:var(--teal-d)}
 .nav-tab:hover:not(.active){color:#fff;background:rgba(255,255,255,0.12)}
 .h-actions{display:flex;gap:7px;align-items:center}
@@ -1069,8 +1069,8 @@ a.da-card{text-decoration:none;color:inherit;margin-top:8px}
     <button class="nav-tab" onclick="showPage('baremes',this)">🎯 Barèmes</button>
     <button class="nav-tab" onclick="showPage('appreciations',this)">💬 Appréciations</button>
     <button class="nav-tab" onclick="showPage('documents',this)">📁 Documents</button>
-    <button class="nav-tab" onclick="showPage('qcm',this)">📝 QCM</button>
-    <button class="nav-tab" onclick="ouvrirFichesEleves()">👪 Fiches élèves</button>
+    <button class="nav-tab" onclick="showPage('qcm',this)">📝 Évaluations</button>
+    <button class="nav-tab" onclick="ouvrirFichesEleves()">👪 Fiches</button>
   </div>
   <div class="h-actions">
     <button class="alert-btn" id="alertBtn" onclick="toggleAlertPanel()">⚠️ <span class="alert-count" id="alertCount">0</span></button>
@@ -3699,6 +3699,11 @@ function navMobile(id){
   const b=document.querySelector(`.nav-tab[onclick*="'${id}'"]`); if(!b) return;
   showPage(id,b); fermerPlus(); window.scrollTo(0,0);
 }
+function ouvrirExposes(){
+  navMobile('qcm');
+  const f=document.getElementById('qcmFrame');
+  if(f) f.setAttribute('src','expose.html?v='+Date.now());
+}
 function ouvrirFichesEleves(){
   window._fichesDemande=true;
   navMobile('appreciations');
@@ -5166,7 +5171,7 @@ document.addEventListener('click',e=>{
   <div class="plus-titre">Évaluations</div>
   <div class="plus-liste">
     <button type="button" onclick="navMobile('qcm')"><span>📝</span><b>QCM flash test<small>Imprimer et corriger</small></b><i>›</i></button>
-    <button type="button" onclick="navMobile('appreciations')"><span>🎤</span><b>Exposés<small>Grille, chrono, notes</small></b><i>›</i></button>
+    <button type="button" onclick="ouvrirExposes()"><span>🎤</span><b>Exposés<small>Sport de chaque élève</small></b><i>›</i></button>
     <button type="button" onclick="ouvrirFichesEleves()"><span>👪</span><b>Fiches élèves<small>Rendez-vous parents</small></b><i>›</i></button>
   </div>
   <div class="plus-titre">Outils</div>

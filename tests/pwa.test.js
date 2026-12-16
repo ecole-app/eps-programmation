@@ -24,7 +24,7 @@ describe("Appli installable", () => {
     const p = await tel({ sw: true });
     const ok = await p.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
-      for (let i = 0; i < 50; i++) { const c = await caches.open("eps-programmation-v92"); if ((await c.keys()).length >= 9) return [reg.scope, (await c.keys()).length]; await new Promise((r) => setTimeout(r, 100)); }
+      for (let i = 0; i < 50; i++) { const c = await caches.open("eps-programmation-v93"); if ((await c.keys()).length >= 9) return [reg.scope, (await c.keys()).length]; await new Promise((r) => setTimeout(r, 100)); }
       return [reg.scope, 0];
     });
     assert.match(ok[0], /\/$/);
@@ -130,7 +130,7 @@ describe("Téléphone : cycles et vacances", () => {
 describe("Fiches élèves sur ordinateur", () => {
   it("un onglet Fiches élèves ouvre la vue fiches", async () => {
     const p = await env.page("index.html");
-    await p.click(".nav-tab:has-text('Fiches élèves')");
+    await p.click(".nav-tab:has-text('Fiches')");
     assert.match(await p.locator("#apprFrame").getAttribute("src"), /vue=fiches/);
   });
 });

@@ -101,3 +101,19 @@ describe("QCM : sports selon le niveau", () => {
     await p.selectOption("#classe", "3eA"); o = await opts(); assert.ok(o.includes("renfo") && o.includes("volley"));
   });
 });
+
+describe("Page Exposés (sports par élève)", () => {
+  it("tirage sans doublon, décochés exclus, choix libre, onglet présent", async () => {
+    const p = await env.page("expose.html", { stockage: { ["eleves-" + ANNEE]: { "5e": ["A", "B", "C", "D"] } } });
+    await p.evaluate(() => { localStorage.setItem("expose-exclus", JSON.stringify(ALL.slice(4))); tousTirer(); });
+    const v = await p.evaluate(() => ctx().L.map((n) => spDe("5e", n, ctx().tr)));
+    assert.equal(new Set(v).size, 4);
+    assert.ok(await p.evaluate(() => ctx().L.every((n) => ALL.slice(0, 4).includes(spDe("5e", n, ctx().tr)))));
+    await p.evaluate(() => { mode = "c"; choix(0, "Sport libre"); });
+    assert.equal(await p.evaluate(() => spDe("5e", "A", ctx().tr)), "Sport libre");
+    assert.deepEqual(p.erreurs, []);
+    assert.match(await p.locator("#bilan").textContent(), /Sport libre/);
+    const q = await env.page("index.html");
+    assert.ok(await q.evaluate(() => !!document.querySelector("#plusSheet button[onclick*=\"ouvrirExposes()\"]")));
+  });
+});

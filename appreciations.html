@@ -966,12 +966,12 @@ function xEcrire(X){var k=xKey();if(!k)return;localStorage.setItem(k,JSON.string
 // Le comportement compte pour toute la classe dès qu'un élève a une mauvaise attitude notée ce trimestre (les autres restent à 10/10).
 function xSuivi(cl,tr){var C=xLire()[cl]||{};return Object.keys(C).some(function(n){return ((C[n]||{})[tr]||{}).att>0;});}
 function xBarre(i,r){
-  var c=window.clCtx||{},C=xCoef(),f1=function(v){return String(v).replace('.',',');};
+  var c=window.clCtx||{},C=xCoef(),f1=function(v){return String(v).replace('.',',');},sp=((((xLire()[c.cl]||{})[(c.L||[])[i]]||{})[c.tr])||{}).sport||'';
   var h='<div class="cl-x">Comportement <b>'+(r.compo==null?'—':f1(r.compo)+'/10')+'</b>'
     +'<button class="a" onclick="xAtt('+i+',1)">−0,5</button>'+(r.att?'<button class="a" onclick="xAtt('+i+',-1)">↺</button>':'')
     +'<span class="cl-xs">· Flash</span>'+r.flash.map(function(f,j){var q=(r.qcmK||[])[j-(r.flash.length-(r.qcmK||[]).length)];return '<span class="cl-fl" onclick="xFlashSup('+i+','+j+')" title="'+(q?'QCM corrigé ('+q+') · ':'')+'Retirer">'+(q?'QCM ':'')+f1(f)+'/5 ✕</span>';}).join('')
     +'<input type="number" min="0" max="5" step="0.5" id="cl-f'+i+'" placeholder="/5"><button class="a" onclick="xFlash('+i+')">＋</button>';
-  if(c.cl&&c.cl!=="3e")h+='<span class="cl-xs">· Exposé</span>'+(r.expo||[]).map(function(f,j){return '<span class="cl-fl" onclick="xExpoSup('+i+','+j+')" title="Retirer">'+f1(f)+'/20 ✕</span>';}).join('')
+  if(c.cl&&c.cl!=="3e")h+='<span class="cl-xs">· Exposé</span>'+(sp?'<span class="cl-fl" style="background:#e1f5ee;color:#0f6e56" title="Sport tiré dans l\'onglet Évaluations → Exposés">🏅 '+escH(sp)+'</span>':'')+(r.expo||[]).map(function(f,j){return '<span class="cl-fl" onclick="xExpoSup('+i+','+j+')" title="Retirer">'+f1(f)+'/20 ✕</span>';}).join('')
     +'<input type="number" min="0" max="20" step="0.5" id="cl-e'+i+'" placeholder="/20"><button class="a" onclick="xExpo('+i+')">＋</button><button class="a" onclick="xGrille('+i+')">📝 Grille</button>';
   return h+'<button class="a" onclick="xRdv('+i+')">👪 Fiche RDV</button></div>';
 }
@@ -1009,6 +1009,8 @@ function xGrilleDraw(){
   h+='<div class="gx-nop" style="margin-top:12px;padding:8px;background:#f4f6f6;border-radius:8px;font-size:12px"><b>Mots clés du sport</b> <select id="gx-sp" onchange="gxMots()"><option value="">— choisir —</option>'+sp.map(function(n){return '<option>'+escH(n)+'</option>';}).join('')+'</select><div id="gx-mots" style="margin-top:6px"></div></div>'
    +'<div style="margin-top:10px;font-size:14px">Total : <b id="gx-t">0</b>/20</div><div class="gx-nop" style="margin-top:8px"><button class="a p" onclick="xGrilleOk('+i+')">Enregistrer l\'exposé</button> <button class="a" onclick="window.print()">🖨 Imprimer / PDF</button> <button class="a" onclick="xGrilleFin()">Fermer</button></div>';
   document.getElementById("gx-box").innerHTML=h;xGrilleTot();
+  var sps=(((xLire()[c.cl]||{})[c.L[i]]||{})[c.tr]||{}).sport,se=document.getElementById("gx-sp");
+  if(sps&&se&&(EXPOSE_MOTS||{})[sps]){se.value=sps;gxMots();}
 }
 function gxFmt(t){return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
 function gxChrono(){if(gxT){clearInterval(gxT);gxT=null;}else{gxT=setInterval(function(){gxSec++;var e=document.getElementById("gx-ch");if(!e){clearInterval(gxT);gxT=null;return;}e.textContent=gxFmt(gxSec);e.style.color=gxSec>=900?"#c00":gxSec>=720?"#d98a00":"";},1000);}var b=document.querySelector("#gx-chrono button");if(b)b.textContent=gxT?"⏸ Pause":"▶ Chrono";}
@@ -1037,7 +1039,9 @@ function rdvFiche(cl,nom,tr){
   else if(r.compo!=null&&r.att===0)dire.push("Comportement exemplaire (10/10) : à valoriser.");
   if(r.abs&&r.abs.length)dire.push("Absent(e) sur un cycle : proposer un rattrapage ou en parler.");
   if((r.flash||[]).length)dire.push("Flash tests : "+r.flash.map(f1).join(", ")+" /5.");
-  if((r.expo||[]).length)dire.push("Exposé : "+r.expo.map(f1).join(", ")+" /20.");
+  var spx=(((xLire()[cl]||{})[nom]||{})[tr]||{}).sport;
+  if(spx)dire.push("Sport de l'exposé : "+spx+((r.expo||[]).length?" ("+r.expo.map(f1).join(", ")+" /20)":" (pas encore noté)")+".");
+  else if((r.expo||[]).length)dire.push("Exposé : "+r.expo.map(f1).join(", ")+" /20.");
   if(r.moy==null)dire.push("Pas encore de note : expliquer le calendrier d'évaluation.");
   var sante=((rdvSLire()[cl]||{})[nom])||"",vie=((rdvVLire()[cl]||{})[nom])||"";
   var o=document.getElementById("rdv-ov");if(o)o.remove();
