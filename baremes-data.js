@@ -634,7 +634,7 @@ const SPORTS = [
       criteres:[
         { id:'course', label:'⚡ Course 40 m', max:5, hint:'Départ en appuis décalés, 2 essais, meilleur temps',
           sous:null,
-          table:[['< 6,5 s','5'],['6,5–7,5 s','4'],['7,5–8,5 s','3'],['8,5–10 s','2'],['> 10 s','1']] },
+          table:[['< 6,3 s','5'],['6,3–7,3 s','4'],['7,3–8,3 s','3'],['8,3–9,3 s','2'],['> 9,3 s','1']] },
         { id:'saut', label:'🦘 5 bonds sur herbe', max:5, hint:'5 sauts pieds joints enchaînés, 2 essais, meilleure distance (mesure à la trace la plus proche)',
           sous:null,
           table:[['≥ 10 m','5'],['9–10 m','4'],['8–9 m','3'],['7–8 m','2'],['< 7 m','1']] },
