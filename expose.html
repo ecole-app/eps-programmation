@@ -123,5 +123,6 @@ function vide(i){var c=ctx();spSet(c.cl,c.tr,c.L[i],"");draw();}
 function choix(i,v){var c=ctx();v=String(v).trim();if(v&&pris(c,c.L[i]).indexOf(v)>=0&&!confirm("Ce sport est déjà pris dans la classe. Garder quand même ?")){draw();return;}spSet(c.cl,c.tr,c.L[i],v);draw();}
 document.getElementById("trim").value=trimAuto();draw();
 </script>
+<script src="icons.js"></script>
 </body>
 </html>

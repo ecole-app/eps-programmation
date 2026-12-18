@@ -969,5 +969,6 @@ function regenererIA(){ri++;genererIA();}
 (function(){try{var o=localStorage.getItem("eps_v2"),c=localStorage.getItem("eps_v3");if(o&&!c){localStorage.setItem("eps_v3",o);}else if(o&&c){var d1=JSON.parse(o)||[],d2=JSON.parse(c)||[];var ids=d2.map(function(x){return x.id;});var m=d2.concat(d1.filter(function(x){return ids.indexOf(x.id)<0;}));localStorage.setItem("eps_v3",JSON.stringify(m));}}catch(e){}})();
 onMatiere();badge();majPrenoms();renderPPList();updateApiBar();
 </script>
+<script src="icons.js"></script>
 </body>
 </html>
