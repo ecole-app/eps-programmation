@@ -35,6 +35,7 @@ main{max-width:640px;margin:0 auto;padding:12px 14px}
   <select id="classe" onchange="draw()"><option>6e</option><option selected>5e</option><option>4e</option></select>
   <select id="trim" onchange="draw()"><option>T1</option><option>T2</option><option>T3</option></select></div>
 <main>
+  <div style="margin-bottom:8px"><button class="btn on" id="s-i" onclick="struct='i';draw()">Individuel</button> <button class="btn" id="s-g" onclick="struct='g';draw()">Par groupes</button></div>
   <div><button class="btn on" id="m-a" onclick="mode='a';draw()">🎲 Aléatoire</button> <button class="btn" id="m-c" onclick="mode='c';draw()">✍️ Je choisis</button></div>
   <div id="rand"></div>
   <div class="cl" id="liste"></div>
@@ -42,7 +43,7 @@ main{max-width:640px;margin:0 auto;padding:12px 14px}
 </main>
 <script src="expose-data.js"></script>
 <script>
-var mode="a",ALL=Object.keys(EXPOSE_MOTS||{});
+var struct="i",mode="a",ALL=Object.keys(EXPOSE_MOTS||{});
 function epsData(){try{return JSON.parse(localStorage.getItem("eps-v2")||"null")||{};}catch(e){return {};}}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
 function trimAuto(){var m=new Date().getMonth()+1;return m>=9?"T1":m<=3?"T2":"T3";}
@@ -53,6 +54,30 @@ function xEcrire(X){var k=xKey();if(!k)return;localStorage.setItem(k,JSON.string
 function ctx(){return {cl:document.getElementById("classe").value,tr:document.getElementById("trim").value,L:elevesDe(document.getElementById("classe").value)};}
 function spDe(cl,nom,tr){var e=((xLire()[cl]||{})[nom]||{})[tr];return e&&e.sport||"";}
 function spSet(cl,tr,nom,v){var X=xLire();X[cl]=X[cl]||{};X[cl][nom]=X[cl][nom]||{};var e=X[cl][nom][tr]=X[cl][nom][tr]||{att:0,flash:[]};if(v)e.sport=v;else delete e.sport;xEcrire(X);}
+function gDe(cl,nom,tr){var e=((xLire()[cl]||{})[nom]||{})[tr];return e&&e.groupe||"";}
+function gSet(cl,tr,nom,g){var X=xLire();X[cl]=X[cl]||{};X[cl][nom]=X[cl][nom]||{};var e=X[cl][nom][tr]=X[cl][nom][tr]||{att:0,flash:[]};if(g)e.groupe=g;else delete e.groupe;xEcrire(X);}
+function groupes(c){var m={},ord=[];c.L.forEach(function(n){var g=gDe(c.cl,n,c.tr);if(g){if(!m[g]){m[g]=[];ord.push(g);}m[g].push(n);}});return ord.map(function(g){return {id:g,L:m[g]};});}
+function libres(c){return c.L.filter(function(n){return !gDe(c.cl,n,c.tr);});}
+function sportGroupe(c,g){for(var i=0;i<g.L.length;i++){var v=spDe(c.cl,g.L[i],c.tr);if(v)return v;}return "";}
+function setSportGroupe(c,g,v){g.L.forEach(function(n){spSet(c.cl,c.tr,n,v);});}
+function prisHors(c,g){var out=[];c.L.forEach(function(n){if(g.L.indexOf(n)<0){var v=spDe(c.cl,n,c.tr);if(v)out.push(v);}});return out;}
+var coches=[];
+function creer(){var c=ctx();if(!coches.length)return;var id="g"+Date.now();coches.forEach(function(n){gSet(c.cl,c.tr,n,id);});coches=[];draw();}
+function auHasard(){var c=ctx(),n=parseInt(document.getElementById("gt").value,10)||2,L=libres(c).slice();
+  for(var i=L.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=L[i];L[i]=L[j];L[j]=t;}
+  var base=Date.now(),k=0,gs=[];while(L.length){var take=L.splice(0,n);gs.push(take);}
+  if(gs.length>1&&gs[gs.length-1].length<Math.ceil(n/2)){var r=gs.pop();r.forEach(function(x,q){gs[q%gs.length].push(x);});}
+  gs.forEach(function(g,q){g.forEach(function(nm){gSet(c.cl,c.tr,nm,"g"+base+"_"+q);});});draw();}
+function defaire(id){var c=ctx(),g=groupes(c).filter(function(x){return x.id===id;})[0];if(!g)return;g.L.forEach(function(n){gSet(c.cl,c.tr,n,"");spSet(c.cl,c.tr,n,"");});draw();}
+function sortir(nom){var c=ctx();gSet(c.cl,c.tr,nom,"");spSet(c.cl,c.tr,nom,"");draw();}
+function toutDefaire(){var c=ctx();if(!confirm("Défaire tous les groupes de la classe ?"))return;c.L.forEach(function(n){gSet(c.cl,c.tr,n,"");spSet(c.cl,c.tr,n,"");});draw();}
+function tirerG(id){var c=ctx(),g=groupes(c).filter(function(x){return x.id===id;})[0];if(!g)return;var ex=exclus(),p=prisHors(c,g);
+  var pool=ALL.filter(function(k){return ex.indexOf(k)<0&&p.indexOf(k)<0;});
+  if(!pool.length){alert("Plus assez de sports cochés pour éviter les doublons.");return false;}
+  setSportGroupe(c,g,pool[Math.floor(Math.random()*pool.length)]);return true;}
+function choixG(id,v){var c=ctx(),g=groupes(c).filter(function(x){return x.id===id;})[0];if(!g)return;v=String(v).trim();
+  if(v&&prisHors(c,g).indexOf(v)>=0&&!confirm("Ce sport est déjà pris dans la classe. Garder quand même ?")){draw();return;}setSportGroupe(c,g,v);draw();}
+function coche2(nom){var p=coches.indexOf(nom);if(p<0)coches.push(nom);else coches.splice(p,1);draw();}
 function exclus(){try{return JSON.parse(localStorage.getItem("expose-exclus")||"[]")||[];}catch(e){return [];}}
 function pris(c,sauf){return c.L.filter(function(n){return n!==sauf;}).map(function(n){return spDe(c.cl,n,c.tr);}).filter(Boolean);}
 function tirer(nom){var c=ctx(),ex=exclus(),p=pris(c,nom);
@@ -64,14 +89,27 @@ function draw(){var c=ctx(),ex=exclus(),h="";
   if(mode==="a"){
     h='<div class="info" style="margin-top:8px">Sports dans le tirage : <b>'+(ALL.length-ex.length)+'</b>/'+ALL.length+' — décoche ceux que tu ne veux pas</div><div class="chips">'
      +ALL.map(function(k,j){var on=ex.indexOf(k)<0;return '<label class="'+(on?'':'off')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="coche('+j+')">'+esc(k)+'</label>';}).join('')+'</div>'
-     +'<button class="btn on" onclick="tousTirer()">🎲 Tirer les restants</button> <button class="btn" onclick="tousRetirer()">Tout retirer</button>';
+     +(struct==="g"?'<button class="btn on" onclick="tousTirerG()">🎲 Tirer pour les groupes sans sport</button>':'<button class="btn on" onclick="tousTirer()">🎲 Tirer les restants</button> <button class="btn" onclick="tousRetirer()">Tout retirer</button>');
   } else h='<datalist id="dl">'+ALL.map(function(k){return '<option value="'+esc(k)+'">';}).join('')+'</datalist>';
   document.getElementById("rand").innerHTML=h;
+  document.getElementById("s-i").className="btn"+(struct==="i"?" on":"");document.getElementById("s-g").className="btn"+(struct==="g"?" on":"");
+  if(struct==="g"){drawG(c);bilan();return;}
   document.getElementById("liste").innerHTML=c.L.length?c.L.map(function(n,i){var v=spDe(c.cl,n,c.tr),m=(EXPOSE_MOTS||{})[v];
     return '<div class="el" style="flex-wrap:wrap"><span class="n">'+esc(n)+'</span>'
      +(mode==="a"?'<b>'+esc(v||'—')+'</b><button onclick="un('+i+')">🎲</button>'+(v?'<button onclick="vide('+i+')">✕</button>':'')
      :'<input list="dl" value="'+esc(v)+'" placeholder="Sport…" onchange="choix('+i+',this.value)">')
      +(m?'<span class="mots">'+m.map(esc).join(' · ')+'</span>':'')+'</div>';}).join(''):'<p class="info">Aucun élève dans cette classe (ajoute-les dans Paramètres).</p>';bilan();}
+function tousTirerG(){var c=ctx();groupes(c).forEach(function(g){if(!sportGroupe(c,g))tirerG(g.id);});draw();}
+function drawG(c){var lib=libres(c),gs=groupes(c),h='';
+  h+='<div style="padding:8px 0;border-bottom:1px solid #eef2f2"><div class="info">Élèves sans groupe : <b>'+lib.length+'</b></div>'
+   +'<div style="display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap"><span class="info">Taille</span><input id="gt" type="number" min="2" max="30" value="3" style="width:60px;padding:6px;border:1px solid var(--line);border-radius:8px"><button class="btn" onclick="auHasard()">Former au hasard</button><button class="btn" onclick="toutDefaire()">Tout défaire</button></div>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+lib.map(function(n){var on=coches.indexOf(n)>=0;return '<span onclick="coche2(this.dataset.n)" data-n="'+esc(n)+'" style="cursor:pointer;font-size:.85rem;padding:5px 11px;border-radius:14px;border:1px solid '+(on?'var(--teal)':'var(--line)')+';background:'+(on?'var(--teal-l)':'#fff')+'">'+esc(n)+'</span>';}).join('')+'</div>'
+   +'<button class="btn" onclick="creer()">Créer le groupe avec les '+coches.length+' cochés</button></div>';
+  h+=gs.length?gs.map(function(g,k){var v=sportGroupe(c,g),m=(EXPOSE_MOTS||{})[v];
+    return '<div class="el" style="flex-wrap:wrap"><span class="n"><b>Groupe '+(k+1)+'</b> · '+g.L.map(function(n){return esc(n)+' <a href="#" onclick="sortir(this.dataset.n);return false" data-n="'+esc(n)+'" title="Sortir du groupe" style="color:#a33;text-decoration:none">×</a>';}).join(', ')+'</span>'
+     +(mode==="a"?'<b>'+esc(v||'—')+'</b><button onclick="tirerG(\''+g.id+'\');draw()">🎲</button>':'<input list="dl" value="'+esc(v)+'" placeholder="Sport…" onchange="choixG(\''+g.id+'\',this.value)">')
+     +'<button onclick="defaire(\''+g.id+'\')" title="Défaire le groupe">✕</button>'+(m?'<span class="mots">'+m.map(esc).join(' · ')+'</span>':'')+'</div>';}).join(''):'<p class="info">Aucun groupe pour l\'instant.</p>';
+  document.getElementById("liste").innerHTML=h;}
 function bilan(){var X=xLire(),rows=[];
   Object.keys(X).forEach(function(cl){Object.keys(X[cl]||{}).forEach(function(n){Object.keys(X[cl][n]||{}).forEach(function(tr){var s=(X[cl][n][tr]||{}).sport;if(s)rows.push({s:s,n:n,cl:cl,tr:tr});});});});
   var by={};rows.forEach(function(r){(by[r.s]=by[r.s]||[]).push(r);});

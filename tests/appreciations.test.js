@@ -400,8 +400,8 @@ describe("Grille d'exposé", () => {
     const p = await env.page("appreciations.html", { stockage: sto });
     await p.selectOption("#classe", "5e"); await p.selectOption("#trim_sel", "T1");
     await p.evaluate(() => xGrille(0));
-    assert.equal(await p.locator(".gx").count(), 8);
-    await p.evaluate(() => { document.querySelectorAll(".gx").forEach((e) => { e.value = e.max; }); });
+    assert.equal(await p.locator("#gx-box button[onclick^=\"gxPick\"]").count() > 8, true);
+    await p.evaluate(() => { GX_NIV.b.forEach((S, si) => S.c.forEach((r, ci) => gxPick(si + "_" + ci, r.m))); });
     assert.equal(await p.evaluate(() => xGrilleTot()), 20);
     await p.evaluate(() => xGrilleOk(0));
     assert.deepEqual(await p.evaluate(() => notesEleve("5e", "Zitouni", "T1").expo), [20]);

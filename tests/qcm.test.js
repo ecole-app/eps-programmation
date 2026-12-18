@@ -117,3 +117,14 @@ describe("Page Exposés (sports par élève)", () => {
     assert.ok(await q.evaluate(() => !!document.querySelector("#plusSheet button[onclick*=\"ouvrirExposes()\"]")));
   });
 });
+
+describe("Exposés par groupes", () => {
+  it("groupes de taille libre, un sport par groupe, repris par la grille", async () => {
+    const stockage = { ["eleves-" + ANNEE]: { "5e": ["A", "B", "C", "D", "E"] } };
+    const p = await env.page("expose.html", { stockage });
+    await p.evaluate(() => { struct = "g"; draw(); document.getElementById("gt").value = 4; auHasard(); tousTirerG(); });
+    const r = await p.evaluate(() => groupes(ctx()).map((g) => [g.L.length, !!sportGroupe(ctx(), g)]));
+    assert.deepEqual(r, [[5, true]]);
+    assert.deepEqual(p.erreurs, []);
+  });
+});
